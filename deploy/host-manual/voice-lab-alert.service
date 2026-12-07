@@ -1,0 +1,50 @@
+# The PC's alert handler (review #155, Q2; src/cole_voice_lab/host_alerts.py). Every unit
+# that must not fail silently names this unit in OnFailure=: the vault copiers
+# (voice-lab-vault-laptop.service, voice-lab-vault-air.service) and the daily staleness
+# check (voice-lab-vault-staleness.service). systemd starts it with the failed unit's
+# MONITOR_UNIT, MONITOR_SERVICE_RESULT, MONITOR_EXIT_CODE, MONITOR_EXIT_STATUS and
+# MONITOR_INVOCATION_ID, and `voice-lab alerts record` writes them as that unit's record
+# in /data/voice-lab/state/alerts. The API's GET /api/v1/status and the desktop app's
+# Status screen read it; the unit's next success removes it (its ExecStartPost=). Nothing
+# is sent anywhere: there is no notification sender yet.
+#
+# A fixed name, not a template: infra's host-unit validator refuses templates for now. When
+# several units fail at once, systemd may start this unit once for all of them and leave
+# the MONITOR_* variables unset; the record then cannot name a unit and the run fails,
+# which the journal shows (`journalctl -u voice-lab-alert`).
+#
+# Installed by hand with the units that name it (README.md here). The alerts directory
+# must exist first: sudo install -d -o voice-lab -g voice-lab -m 0700 /data/voice-lab/state/alerts
+[Unit]
+Description=voice-lab: record a failed host unit for the owner (no network)
+ConditionPathIsDirectory=/data/voice-lab/state/alerts
+
+[Service]
+Type=oneshot
+User=voice-lab
+Group=voice-lab
+UMask=0077
+ExecStart=/opt/voice-lab/current/bin/voice-lab alerts record --alerts-dir /data/voice-lab/state/alerts
+TimeoutStartSec=2min
+PrivateNetwork=yes
+IPAddressDeny=any
+RestrictAddressFamilies=AF_UNIX
+ProtectSystem=strict
+ReadWritePaths=/data/voice-lab/state/alerts
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native

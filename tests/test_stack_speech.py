@@ -109,3 +109,10 @@ def test_the_api_scopes_the_panels_audience_to_a_corpus_client() -> None:
     assert re.search(r"- --client-audience\n\s+- voice-lab-panel$", command, re.M)
     full = re.findall(r"- --audience\n\s+- (\S+)$", command, re.M)
     assert full == ["voice-lab-desktop"]
+
+
+def test_the_api_reads_the_alerts_under_its_state_bind() -> None:
+    command = [line.strip().removeprefix("- ") for line in _block(_service("api"), "command")]
+    alerts = command[command.index("--alerts-dir") + 1]
+    assert alerts == "/data/voice-lab/state/alerts"
+    assert "target: /data/voice-lab/state" in "\n".join(_service("api"))

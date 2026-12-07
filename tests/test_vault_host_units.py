@@ -37,6 +37,7 @@ CREDENTIAL_KEYS = {
 INTAKE = HOST / "voice-lab-intake.service"
 BINARY = "/opt/voice-lab/current/bin/voice-lab"
 LAB = "/data/voice-lab/lab"
+ALERTS = "/data/voice-lab/state/alerts"
 
 
 def settings(path: Path) -> list[tuple[str, str, str]]:
@@ -108,7 +109,7 @@ def test_the_copier_pushes_then_verifies_the_laptop_as_voice_lab() -> None:
         if key.startswith("Exec"):
             # No privileged (+, !, !!) or other prefix: nothing here runs as root.
             assert value.startswith("/"), value
-    assert values(SERVICE, "Service", "ReadWritePaths") == [LAB]
+    assert values(SERVICE, "Service", "ReadWritePaths") == [LAB, f"-{ALERTS}"]
 
 
 def test_the_copier_imports_the_key_and_only_the_laptops_tokens() -> None:
@@ -171,8 +172,8 @@ def test_the_air_copier_pushes_weekly_when_reachable_and_verifies_once() -> None
         f"{BINARY} vault verify --asset-root {LAB} --destination air --if-unverified "
         "--skip-unreachable",
     ]
-    # The memos drop is read, never written: only the lab is writable.
-    assert values(AIR_SERVICE, "Service", "ReadWritePaths") == [LAB]
+    # The memos drop is read, never written: only the lab (and the alerts) is writable.
+    assert values(AIR_SERVICE, "Service", "ReadWritePaths") == [LAB, f"-{ALERTS}"]
     assert values(AIR_SERVICE, "Service", "ProtectSystem") == ["strict"]
 
 
@@ -190,7 +191,7 @@ def test_the_air_copier_imports_the_key_and_only_the_airs_tokens() -> None:
 
 
 def test_the_air_copier_is_the_laptops_but_for_what_it_runs_and_imports() -> None:
-    differs = {"ExecStart", "ImportCredential", "Description"}
+    differs = {"ExecStart", "ExecStartPost", "ImportCredential", "Description"}
     laptop = [entry for entry in settings(SERVICE) if entry[1] not in differs]
     assert [entry for entry in settings(AIR_SERVICE) if entry[1] not in differs] == laptop
 
@@ -323,3 +324,58 @@ def test_the_benchmark_runs_in_the_speech_runners_sandbox() -> None:
         "/etc/voice-lab/speech-benchmark.env",
     ]
     assert not values(BENCHMARK, "Install", "WantedBy")  # started by hand, never at boot
+
+
+# -- the alerts (review #155, Q2; host_alerts, vault_health) --------------------------------------
+
+ALERT = MANUAL / "voice-lab-alert.service"
+STALENESS = MANUAL / "voice-lab-vault-staleness.service"
+STALENESS_TIMER = MANUAL / "voice-lab-vault-staleness.timer"
+WATCHED = [SERVICE, AIR_SERVICE, STALENESS]
+
+
+def test_the_watched_units_record_their_failures_and_clear_them_on_success() -> None:
+    for unit in WATCHED:
+        assert values(unit, "Unit", "OnFailure") == ["voice-lab-alert.service"], unit.name
+        assert values(unit, "Service", "ExecStartPost") == [
+            f"{BINARY} alerts clear --alerts-dir {ALERTS} --unit {unit.name}"
+        ], unit.name
+        # Optional: a PC without the alerts directory runs the unit as before.
+        assert f"-{ALERTS}" in values(unit, "Service", "ReadWritePaths"), unit.name
+
+
+def test_the_alert_handler_writes_only_its_directory_and_has_no_network() -> None:
+    assert values(ALERT, "Service", "ExecStart") == [
+        f"{BINARY} alerts record --alerts-dir {ALERTS}"
+    ]
+    assert values(ALERT, "Service", "ReadWritePaths") == [ALERTS]
+    assert values(ALERT, "Unit", "ConditionPathIsDirectory") == [ALERTS]
+    assert values(ALERT, "Service", "PrivateNetwork") == ["yes"]
+    # It must not name a handler of its own: a failing handler would start itself again.
+    assert not values(ALERT, "Unit", "OnFailure")
+
+
+def test_the_staleness_check_reads_the_lab_and_has_no_network() -> None:
+    assert values(STALENESS, "Service", "ExecStart") == [
+        f"{BINARY} vault staleness --asset-root {LAB} --check"
+    ]
+    # It reads the lab's records and writes nothing there.
+    assert values(STALENESS, "Service", "ReadWritePaths") == [f"-{ALERTS}"]
+    assert values(STALENESS, "Service", "PrivateNetwork") == ["yes"]
+
+
+def test_the_alert_units_are_hardened_like_the_intake_publisher() -> None:
+    unit_specific = {"ExecStart", "ExecStartPost", "TimeoutStartSec", "ReadWritePaths"}
+    intake = {
+        (section, key, value)
+        for section, key, value in settings(INTAKE)
+        if section == "Service" and key not in unit_specific
+    }
+    for unit in (ALERT, STALENESS):
+        assert intake <= set(settings(unit)), (unit.name, sorted(intake - set(settings(unit))))
+
+
+def test_the_staleness_timer_is_daily_after_the_nightly_copy_and_catches_up() -> None:
+    assert values(STALENESS_TIMER, "Timer", "OnCalendar") == ["*-*-* 09:00:00"]
+    assert values(STALENESS_TIMER, "Timer", "Persistent") == ["true"]
+    assert values(STALENESS_TIMER, "Install", "WantedBy") == ["timers.target"]

@@ -1,0 +1,314 @@
+{
+  "$defs": {
+    "DestinationStaleness": {
+      "additionalProperties": false,
+      "description": "One destination's copy: the newest complete generation and how old it is.\n\n``age_seconds`` is ``None`` when nothing was copied there; ``stale`` is ``None`` for a\ndestination without a threshold, else whether its copy is older than it (or absent).",
+      "properties": {
+        "age_seconds": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Age Seconds"
+        },
+        "created_at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/UtcTimestamp"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "current_at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/UtcTimestamp"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "destination": {
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Destination",
+          "type": "string"
+        },
+        "generation": {
+          "minimum": 0,
+          "title": "Generation",
+          "type": "integer"
+        },
+        "manifest_sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Manifest Sha256"
+        },
+        "stale": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Stale"
+        },
+        "stale_after_seconds": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Stale After Seconds"
+        },
+        "verified_at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/UtcTimestamp"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "destination",
+        "generation"
+      ],
+      "title": "DestinationStaleness",
+      "type": "object"
+    },
+    "HostAlert": {
+      "additionalProperties": false,
+      "description": "One unit whose last run failed, as systemd described the failure.\n\n``result`` is ``$MONITOR_SERVICE_RESULT`` (``exit-code``, ``timeout``, ``signal``, \u2026);\n``exit_code`` and ``exit_status`` are ``$MONITOR_EXIT_CODE`` (``exited``, ``killed``, \u2026)\nand ``$MONITOR_EXIT_STATUS``; ``invocation_id`` finds the run in the journal\n(``journalctl _SYSTEMD_INVOCATION_ID=\u2026``). systemd leaves them unset when one handler run\nstands for several failures; the record then says ``unknown`` and holds no invocation.",
+      "properties": {
+        "exit_code": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9-]{0,39}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Exit Code"
+        },
+        "exit_status": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9+-]{1,40}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Exit Status"
+        },
+        "failed_at": {
+          "$ref": "#/$defs/UtcTimestamp"
+        },
+        "invocation_id": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{32}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Invocation Id"
+        },
+        "result": {
+          "pattern": "^[a-z][a-z0-9-]{0,39}$",
+          "title": "Result",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": "voice-lab.host-alert/v1",
+          "default": "voice-lab.host-alert/v1",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "unit": {
+          "maxLength": 120,
+          "pattern": "^voice-lab-[a-z0-9]+(?:-[a-z0-9]+)*\\.service$",
+          "title": "Unit",
+          "type": "string"
+        }
+      },
+      "required": [
+        "unit",
+        "result",
+        "failed_at"
+      ],
+      "title": "HostAlert",
+      "type": "object"
+    },
+    "UtcTimestamp": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "VaultStaleness": {
+      "additionalProperties": false,
+      "description": "Every bound destination of the library, checked at ``checked_at``.\n\n``library_id`` is ``None`` when the library has no identity yet (``vault init`` was never\nrun); then no destination is listed. ``ok`` is False when any destination is stale.",
+      "properties": {
+        "checked_at": {
+          "$ref": "#/$defs/UtcTimestamp"
+        },
+        "destinations": {
+          "items": {
+            "$ref": "#/$defs/DestinationStaleness"
+          },
+          "title": "Destinations",
+          "type": "array"
+        },
+        "library_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Library Id"
+        },
+        "ok": {
+          "title": "Ok",
+          "type": "boolean"
+        },
+        "schema_version": {
+          "const": "voice-lab.vault-staleness/v1",
+          "default": "voice-lab.vault-staleness/v1",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "stale": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Stale",
+          "type": "array"
+        }
+      },
+      "required": [
+        "checked_at",
+        "destinations",
+        "stale",
+        "ok"
+      ],
+      "title": "VaultStaleness",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "``GET /api/v1/status``.\n\n``vault`` is ``None`` with ``vault_error`` naming why when the vault's local records could\nnot be read. ``alerts_installed`` is False while the alerts directory does not exist (the\nowner has not installed the alert units, deploy/host-manual/README.md), and\n``alerts_error`` names why when it exists and cannot be listed.",
+  "properties": {
+    "alerts": {
+      "items": {
+        "$ref": "#/$defs/HostAlert"
+      },
+      "title": "Alerts",
+      "type": "array"
+    },
+    "alerts_error": {
+      "anyOf": [
+        {
+          "maxLength": 500,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Alerts Error"
+    },
+    "alerts_installed": {
+      "title": "Alerts Installed",
+      "type": "boolean"
+    },
+    "checked_at": {
+      "$ref": "#/$defs/UtcTimestamp"
+    },
+    "schema_version": {
+      "const": "voice-lab.api.host-status/v1",
+      "default": "voice-lab.api.host-status/v1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "unreadable_alerts": {
+      "minimum": 0,
+      "title": "Unreadable Alerts",
+      "type": "integer"
+    },
+    "vault": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/VaultStaleness"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "vault_error": {
+      "anyOf": [
+        {
+          "maxLength": 500,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Vault Error"
+    }
+  },
+  "required": [
+    "checked_at",
+    "vault",
+    "alerts_installed",
+    "alerts",
+    "unreadable_alerts"
+  ],
+  "title": "HostStatus",
+  "type": "object"
+}

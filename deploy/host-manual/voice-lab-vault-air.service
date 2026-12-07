@@ -24,10 +24,16 @@
 # 100.64.0.0/10 address; nothing else is reachable. Files: the lab is writable (its vault
 # records and scratch); the memos drop is only read (ProtectSystem=strict), through the
 # voice-lab group the drop grants.
+#
+# A failure starts voice-lab-alert.service (OnFailure=), which records it where the owner
+# sees it (GET /api/v1/status, the desktop app's Status; review #155, Q2); a success removes
+# that record (ExecStartPost=). The alerts directory is optional here (ReadWritePaths=-…): a
+# PC without it copies as before.
 [Unit]
 Description=voice-lab vault copy to the MacBook Air (weekly when reachable, sealed push, then verify)
 After=network-online.target tailscaled.service
 Wants=network-online.target
+OnFailure=voice-lab-alert.service
 
 [Service]
 Type=oneshot
@@ -38,6 +44,7 @@ ImportCredential=private.cole.voice-lab.vault.*
 ImportCredential=private.cole.voice-lab.vault-destination.air.*
 ExecStart=/opt/voice-lab/current/bin/voice-lab vault push --asset-root /data/voice-lab/lab --destination air --memos-root /data/voice-lab/memos/phone --if-older-than 7d --skip-unreachable
 ExecStart=/opt/voice-lab/current/bin/voice-lab vault verify --asset-root /data/voice-lab/lab --destination air --if-unverified --skip-unreachable
+ExecStartPost=/opt/voice-lab/current/bin/voice-lab alerts clear --alerts-dir /data/voice-lab/state/alerts --unit voice-lab-vault-air.service
 TimeoutStartSec=12h
 Nice=10
 IOSchedulingClass=best-effort
@@ -47,6 +54,7 @@ IPAddressDeny=any
 IPAddressAllow=100.64.0.0/10
 ProtectSystem=strict
 ReadWritePaths=/data/voice-lab/lab
+ReadWritePaths=-/data/voice-lab/state/alerts
 ProtectHome=yes
 PrivateTmp=yes
 PrivateDevices=yes

@@ -23,7 +23,8 @@ disk and not in Git.
     - the journey job runner (inert until cutover F);
     - the JWKS fetcher (`deploy/host/`).
   - **Units installed by hand** (`deploy/host-manual/`): the vault copier to the laptop
-    (nightly), the speech job runner and webhook delivery.
+    (nightly), the speech job runner and webhook delivery, and (once gate 14 is done) the
+    alert handler and the vault's daily staleness check.
   - **The working library** is `/data/voice-lab/lab`, with infra's read-only btrfs snapshots
     (D-033). The speech API speaks with the base voice until a fine-tuned run is released
     (D-055). No fine-tune job runs on the PC yet (phase 5).
@@ -83,3 +84,4 @@ is open, as far as the repository records.
 | 11 | The Swift app's takes to the PC (`corpus-import`, D-053) | Those takes in the PC's corpus | [RECORDING-V1.md](docs/design/RECORDING-V1.md) §7 step 3 | Not recorded as done; that library was on the old Air |
 | 12 | Provision the PC's F5-TTS runtime again (the locks of #156, #158, #160) | The patched packages in the speech runtime | [deploy/speech/README.md](deploy/speech/README.md), step 1 | Open since 2026-11-12 |
 | 13 | The Air's roles after 2026-11-23: the mirror sender (H.1), the offsite vault (H.2, D-036), the Mac agent (D-043), the macOS builds and the macOS half of `scripts/verify` | Each role, wherever the owner puts it | [PHASE-3-RUNBOOKS.md](docs/design/PHASE-3-RUNBOOKS.md) H; D-036; D-043 | The owner's decision |
+| 14 | Install the alert units: the alerts directory, `voice-lab-alert.service`, the daily staleness check, and the copiers again (review Q2) | A failed or stale vault copy shown in `GET /api/v1/status` and the app's Status | [deploy/host-manual/README.md](deploy/host-manual/README.md), "The alerts" | Open |

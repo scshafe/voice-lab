@@ -14,9 +14,11 @@ from typing import Annotated, Final, Literal, get_args
 from pydantic import Field, StringConstraints, field_validator, model_validator
 
 from ..capture import MANIFEST_NAME, QC_REPORT_NAME, READY_NAME
+from ..host_alerts import HostAlert
 from ..intake import MAX_AUDIO_FILE_BYTES, IntakeReceipt
 from ..models import ContractModel, Sha256, StableId
 from ..paths import validate_relative_path
+from ..storage_contracts import UtcTimestamp, VaultStaleness
 
 API_VERSION: Final = "v1"
 # A capture package holds its takes plus three control files; the pilot suites have well
@@ -233,6 +235,25 @@ class ApiMeta(ContractModel):
     server_build: str = Field(min_length=1, max_length=200)
     api_versions: tuple[str, ...] = (API_VERSION,)
     minimum_client_version: str = Field(min_length=1, max_length=64)
+
+
+class HostStatus(ContractModel):
+    """``GET /api/v1/status``.
+
+    ``vault`` is ``None`` with ``vault_error`` naming why when the vault's local records could
+    not be read. ``alerts_installed`` is False while the alerts directory does not exist (the
+    owner has not installed the alert units, deploy/host-manual/README.md), and
+    ``alerts_error`` names why when it exists and cannot be listed.
+    """
+
+    schema_version: Literal["voice-lab.api.host-status/v1"] = "voice-lab.api.host-status/v1"
+    checked_at: UtcTimestamp
+    vault: VaultStaleness | None
+    vault_error: str | None = Field(default=None, max_length=500)
+    alerts_installed: bool
+    alerts: tuple[HostAlert, ...]
+    unreadable_alerts: int = Field(ge=0)
+    alerts_error: str | None = Field(default=None, max_length=500)
 
 
 class ChunkAnswer(ContractModel):

@@ -35,6 +35,7 @@ take of that profile.
 | --- | --- |
 | `GET /healthz` | `{"status":"ok"}`, no token (the stack's health check) |
 | `GET /api/v1/meta` | server build, API versions, minimum client version |
+| `GET /api/v1/status` | `HostStatus`: each vault destination's copy and whether it is stale (the laptop after 36 hours, the Air after 14 days; `vault_error` when the lab's vault records cannot be read), and the host units whose last run failed (`alerts`, from `--alerts-dir`; `alerts_installed` false until the owner installs the alert units, `deploy/host-manual/README.md`). Read-only, from local records; a corpus client's token gets 403 `client_scope` |
 | `POST /api/v1/intake/sessions` | opens a session from `IntakeSessionRequest`: every file of the package (path, SHA-256, size), the three control files included. Same declaration again: the existing session (200); another declaration for the id: `session_conflict` |
 | `GET /api/v1/intake/sessions/{id}` | `IntakeSessionStatus`: `open` with each file's `received_bytes`, `finalized`, `accepted` with the receipt, or `refused` with the publisher's reason |
 | `PUT /api/v1/intake/sessions/{id}/files/{path}` | the path percent-encoded as one segment; `Content-Range: bytes S-E/T` (or `bytes */0` for an empty file). `S` must equal the bytes held (`range_not_contiguous` names them). A complete file is hashed: a mismatch discards it (`checksum_mismatch`) |

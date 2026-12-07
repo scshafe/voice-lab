@@ -205,6 +205,10 @@ services:
       # Phase 3 (design §3.4, §6.5): the journey routes and the read-only web view /view/.
       # Playback (audio, the blind referee) stays off: no --playback-approval (§4.2).
       - --journey
+      # GET /api/v1/status reads the host units' alerts here (review #155, Q2; the directory
+      # is under the state bind below, and absent until the owner installs the alert units).
+      - --alerts-dir
+      - /data/voice-lab/state/alerts
       # The speech routes for the callers this configuration registers (D-046,
       # docs/SPEECH_API.md). The API does not start without a valid file here: remove these
       # two lines to stop new speech (deploy/speech/README.md, "Rollback").

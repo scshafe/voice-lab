@@ -1,0 +1,78 @@
+{
+  "$defs": {
+    "UtcTimestamp": {
+      "format": "date-time",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "One unit whose last run failed, as systemd described the failure.\n\n``result`` is ``$MONITOR_SERVICE_RESULT`` (``exit-code``, ``timeout``, ``signal``, \u2026);\n``exit_code`` and ``exit_status`` are ``$MONITOR_EXIT_CODE`` (``exited``, ``killed``, \u2026)\nand ``$MONITOR_EXIT_STATUS``; ``invocation_id`` finds the run in the journal\n(``journalctl _SYSTEMD_INVOCATION_ID=\u2026``). systemd leaves them unset when one handler run\nstands for several failures; the record then says ``unknown`` and holds no invocation.",
+  "properties": {
+    "exit_code": {
+      "anyOf": [
+        {
+          "pattern": "^[a-z][a-z0-9-]{0,39}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Exit Code"
+    },
+    "exit_status": {
+      "anyOf": [
+        {
+          "pattern": "^[A-Za-z0-9+-]{1,40}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Exit Status"
+    },
+    "failed_at": {
+      "$ref": "#/$defs/UtcTimestamp"
+    },
+    "invocation_id": {
+      "anyOf": [
+        {
+          "pattern": "^[0-9a-f]{32}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Invocation Id"
+    },
+    "result": {
+      "pattern": "^[a-z][a-z0-9-]{0,39}$",
+      "title": "Result",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "voice-lab.host-alert/v1",
+      "default": "voice-lab.host-alert/v1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "unit": {
+      "maxLength": 120,
+      "pattern": "^voice-lab-[a-z0-9]+(?:-[a-z0-9]+)*\\.service$",
+      "title": "Unit",
+      "type": "string"
+    }
+  },
+  "required": [
+    "unit",
+    "result",
+    "failed_at"
+  ],
+  "title": "HostAlert",
+  "type": "object"
+}

@@ -11,6 +11,8 @@ and the lane installs them like the others.
 | --- | --- | --- |
 | `voice-lab-vault-laptop.timer` → `voice-lab-vault-laptop.service` | `voice-lab vault push --destination laptop`, then `vault verify`: a sealed copy of the lab to the laptop's vault, then every file of the new head downloaded, decrypted and re-hashed (design §4.3, D-034); nightly at 02:30 | the tailnet only (`IPAddressAllow=100.64.0.0/10`; the tailscaled socket for the node's identity check) |
 | `voice-lab-vault-air.timer` → `voice-lab-vault-air.service` | `voice-lab vault push --destination air --memos-root /data/voice-lab/memos/phone --if-older-than 7d --skip-unreachable`, then `vault verify --if-unverified --skip-unreachable`: the offsite copy on the MacBook Air (design §4.3, phase 3). Hourly; a run does nothing while the copy is under a week old, and succeeds without sending anything when the Air's node is offline or does not answer (after the same node identity check every copy makes); an interrupted push resumes from the destination's journal; each generation is verified once | the tailnet only, as the laptop's |
+| `voice-lab-vault-staleness.timer` → `voice-lab-vault-staleness.service` | `voice-lab vault staleness --check`, daily at 09:00: fails when a destination's copy is older than its threshold (the laptop: 36 hours; the Air: 14 days), from the lab's own records (`vault_health`) | none |
+| `voice-lab-alert.service` | `voice-lab alerts record`: started by `OnFailure=` of the copiers and the staleness check, it writes the failed unit's record into `/data/voice-lab/state/alerts` (`host_alerts`), where `GET /api/v1/status` and the desktop app's Status read it | none |
 
 | `voice-lab-speech.service` | `voice-lab speech run`: the long-running speech job runner (docs/SPEECH_API.md §7, D-046). Before each job releases the newest finished run of `cole-self` that passes its checks, when it finished after the newest release (D-055), then re-checks the voice (the newest release, else the base voice; no consent record, D-050), holds the GPU slot, renders each job sentence by sentence through the resident worker of the release's model family (F5-TTS today; kept loaded between jobs, unloaded after 15 idle minutes or when a long GPU job wants the slot), publishes each sentence, writes the ledger and the webhook event; sweeps retention. Writes only the speech state, the GPU slot's lock, `lab/provenance/speech-renders/` and `lab/provenance/voice-releases/`. Exits 75 for systemd to restart it once a deploy has moved `/opt/voice-lab/current` off its code (after the job in hand), and 78, not restarted, when that link is missing or dangling | none (`PrivateNetwork=yes`); the GPU's `/dev/kfd` and DRM nodes only |
 | `voice-lab-speech-benchmark.service` | `voice-lab families record --benchmark`, started by hand for the run named in `/etc/voice-lab/speech-benchmark.env` (a finished run of the pinned subject; no consent record, D-050): the model comparison's benchmark (docs/MODEL_FAMILIES.md, D-049). Waits for the GPU slot as a long job, renders the held-out text set through the run's family's backend, hashes and deletes the audio, writes one comparison record. The runner's fences; writes only the GPU slot, `state/speech/benchmark/` (its scratch and the rendered segments) and `provenance/model-comparisons/`, never the lab's `tmp/` | none (`PrivateNetwork=yes`); the GPU's `/dev/kfd` and DRM nodes only |
@@ -63,6 +65,38 @@ sudo install -o root -g root -m 0644 deploy/host-manual/voice-lab-vault-laptop.s
   deploy/host-manual/voice-lab-vault-laptop.timer /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable --now voice-lab-vault-laptop.timer
+```
+
+**The alerts (review #155, Q2).** A copier's failure, and a copy that is too old, are recorded
+where the owner looks instead of only in the journal: the copiers and the daily staleness check
+name `voice-lab-alert.service` in `OnFailure=`, which writes the failed unit's record into
+`/data/voice-lab/state/alerts`; the unit's next success removes it (`ExecStartPost=voice-lab
+alerts clear`). `GET /api/v1/status` reads the records and the vault copies' ages (the stack
+passes `--alerts-dir`); `voice-lab alerts show` prints them on the PC. Nothing is sent
+anywhere: there is no notification sender yet. The directory is optional for the copiers
+(`ReadWritePaths=-…`), so they copy as before until it exists. Install, as root, from a checkout
+at `main` (the copiers again too, for their `OnFailure=`):
+
+```sh
+sudo install -d -o voice-lab -g voice-lab -m 0700 /data/voice-lab/state/alerts
+sudo install -o root -g root -m 0644 deploy/host-manual/voice-lab-alert.service \
+  deploy/host-manual/voice-lab-vault-staleness.service \
+  deploy/host-manual/voice-lab-vault-staleness.timer \
+  deploy/host-manual/voice-lab-vault-laptop.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now voice-lab-vault-staleness.timer
+sudo systemctl start voice-lab-vault-staleness.service    # once: it should succeed
+sudo -u voice-lab /opt/voice-lab/current/bin/voice-lab alerts show
+```
+
+To check the path end to end, start the handler by hand for a unit name (it records an alert
+the desktop app's Status then shows), then clear it:
+
+```sh
+sudo -u voice-lab /opt/voice-lab/current/bin/voice-lab alerts record \
+  --unit voice-lab-vault-laptop.service
+sudo -u voice-lab /opt/voice-lab/current/bin/voice-lab alerts clear \
+  --unit voice-lab-vault-laptop.service
 ```
 
 The Air's pair is installed the same way, once the Air's vault answers (`deploy/vault/macos/

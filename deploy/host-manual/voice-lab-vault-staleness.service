@@ -1,0 +1,44 @@
+# The vault copies' daily staleness check (design §4.3 "Staleness"; review #155, Q2;
+# src/cole_voice_lab/vault_health.py). From the lab's own records only, nothing sent and
+# nothing written to the lab: a destination whose copy has not been found current for longer
+# than its threshold (the laptop: 36 hours; the Air: 14 days) fails this unit, and
+# OnFailure= records that as an alert (voice-lab-alert.service). It catches what the
+# copiers' own OnFailure= cannot: a timer that stopped, a PC that was off for days, a copier
+# that was never installed. Started by voice-lab-vault-staleness.timer. A success removes
+# this unit's own alert.
+#
+# Installed by hand with voice-lab-alert.service (README.md here).
+[Unit]
+Description=voice-lab vault copies: daily staleness check (no network)
+OnFailure=voice-lab-alert.service
+
+[Service]
+Type=oneshot
+User=voice-lab
+Group=voice-lab
+UMask=0077
+ExecStart=/opt/voice-lab/current/bin/voice-lab vault staleness --asset-root /data/voice-lab/lab --check
+ExecStartPost=/opt/voice-lab/current/bin/voice-lab alerts clear --alerts-dir /data/voice-lab/state/alerts --unit voice-lab-vault-staleness.service
+TimeoutStartSec=10min
+PrivateNetwork=yes
+IPAddressDeny=any
+RestrictAddressFamilies=AF_UNIX
+ProtectSystem=strict
+ReadWritePaths=-/data/voice-lab/state/alerts
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
