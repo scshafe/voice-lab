@@ -1,5 +1,11 @@
 # Pilot-to-handoff runbook
 
+**Status (2026-12-07):** sections 1 to 6 and 8 are the Mac mini era's pilot and handoff. The
+mini intake was retired by D-021 and D-024, the ChloeSpeech handoff by D-044, and the
+zero-shot bake-off by D-057; those sections are kept for the record. Section 7 (the voice
+release) and section 9 (the library vault: "The PC") are current. What runs where now is in
+[CURRENT.md](../CURRENT.md).
+
 ## 0. Core verification
 
 ```bash

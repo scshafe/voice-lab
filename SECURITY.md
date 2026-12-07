@@ -74,18 +74,20 @@ weights, and recognizable synthetic outputs are biometric assets.
 - `config/site.example.toml` is documentation, not an operative configuration or
   policy mechanism.
 
-## Library vault (built, not yet deployed)
+## Library vault (deployed: the laptop, since 2026-10-06)
 
-The vault is an encrypted durable copy of the library on Cole's own Linux host,
-reached over the tailnet. The implementation, container templates and D-020
-policy are built; deployment remains outstanding. No real library is bound to
-a vault and none of Cole's library has been uploaded. The Mac keeps its working
-database and files; this is storage, never a remote catalog or model service.
+The vault is an encrypted durable copy of the library on Cole's own hardware,
+reached over the tailnet. The PC's library has been bound to the laptop's vault
+and copied nightly since 2026-10-06 ([PHASE-2-LOG.md](docs/design/PHASE-2-LOG.md));
+the Air's offsite vault is not installed. A vault is storage, never a remote
+catalog or model service.
+
 From phase 2 (D-023, D-034) the PC holds the working library and copies it to
 several vaults on Cole's hardware (the laptop, then the Air), each destination
 with its own binding, approval, records and tokens; what follows holds for each.
 
-- Everything is sealed on the Mac before it leaves. Each blob is encrypted with
+- Everything is sealed on the library's host before it leaves (the PC; the Mac
+  before D-023). Each blob is encrypted with
   AES-256-GCM under a 256-bit library key kept in the login Keychain (on the
   PC, as a root-owned encrypted systemd credential that only the vault unit
   receives, decrypted into its private read-only credential directory), whose
@@ -150,7 +152,7 @@ Two limits are accepted rather than hidden:
 Mac procedures are in [docs/RUNBOOK.md](docs/RUNBOOK.md#9-library-vault); host
 hardening and deployment gates are in [deploy/vault/README.md](deploy/vault/README.md).
 
-## Speech for registered callers (built, not yet deployed)
+## Speech for registered callers (deployed on the PC)
 
 The speech API of D-046 ([docs/SPEECH_API.md](docs/SPEECH_API.md)) adds these controls:
 

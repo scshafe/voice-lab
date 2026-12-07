@@ -1,5 +1,10 @@
 # Application architecture diagrams
 
+**Status (2026-12-07): historical.** These diagrams show the Mac-centred design of September
+2026. Since then the PC is the home host (D-021), it holds the library and seals the vault
+copies (D-023), and the laptop's vault is deployed. The platform's current picture is
+[VOICE-PLATFORM.md](design/VOICE-PLATFORM.md) §2.
+
 These diagrams describe the implemented design at `a8eeeed`, reviewed on
 2026-09-19. At that point, the combined Mac app update still needed installation
 and physical checks, and the Ubuntu vault had not been deployed. The diagrams

@@ -1,6 +1,8 @@
 # Capture console implementation plan
 
-Status: approved 2026-09-02 with the planned defaults below, not started.
+Status: approved 2026-09-02 with the planned defaults below. Built as `voice-lab capture
+console`, and legacy since voice-lab.app's studio became the capture interface (D-025, D-058;
+status of 2026-12-07).
 Owner: Cole. Target: the MacBook Air capture host that already runs the capture
 kit. Development branch: `capture-console`.
 

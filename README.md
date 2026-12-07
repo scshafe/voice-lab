@@ -2,8 +2,10 @@
 
 Private, local-first infrastructure for:
 
-1. capturing a checksum-manifested voice corpus on a MacBook;
-2. transferring it over the Tailnet into a fail-closed Mac mini intake;
+1. capturing a checksum-manifested voice corpus with the desktop app on macOS or Linux,
+   or the house panel (D-056);
+2. uploading it over the tailnet to a fail-closed intake on the PC, the lab's home host
+   (D-021, D-024);
 3. building reference clips and versioned datasets without modifying raw audio;
 4. comparing fine-tuned model families by training cost, inference benchmarks and blind
    listening (D-049; the Mac's zero-shot bake-off of five candidates was retired on
@@ -142,12 +144,13 @@ retired on 2026-10-11 (D-044): the voice that speaks is the voice release Cole
 designates himself (D-045).
 
 `voice-lab vault` approves, binds, copies, verifies and restores an encrypted
-library copy under D-020. The Mac keeps its working database; Speak clips stay
-local and training assets are a separate opt-in. The Swift app shows copying
-status and blocks fine-tuned models whose checkpoints were explicitly archived.
-`finetune archive --remove-local-copy` reclaims checkpoints one run at a time
-only after verification. The implementation and container templates are built;
-no real vault is deployed. See [the library guide](docs/LIBRARY_VAULT.md) and
+library copy under D-020. Since D-023 the PC holds the working library and seals
+every generation before it leaves; Speak clips stay local and training assets are
+a separate opt-in. The Swift app shows copying status and blocks fine-tuned models
+whose checkpoints were explicitly archived. `finetune archive --remove-local-copy`
+reclaims checkpoints one run at a time only after verification. The PC's library
+has been copied nightly to a vault on the laptop since 2026-10-06; the Air's
+offsite vault is not installed. See [the library guide](docs/LIBRARY_VAULT.md) and
 [operator procedures](docs/RUNBOOK.md#9-library-vault).
 
 ## Name, asset roots and stable identifiers

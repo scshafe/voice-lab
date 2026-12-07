@@ -110,13 +110,15 @@ models in Speak. The native `vault` suite checks that boundary with a synthetic
 loopback server. The hardened container and dedicated HTTPS sidecar templates
 are in [deploy/vault/](deploy/vault/README.md); the server's entry point is
 `python -I -B -m cole_voice_lab.storage_server`. D-020 records the approved
-storage policy. Deployment (Step 15) is still outstanding: no real library is
-bound and no vault host has been started.
+storage policy. Since D-023 the PC holds the library and seals it; its library has
+been bound to the laptop's vault and copied nightly since 2026-10-06
+([PHASE-2-LOG.md](docs/design/PHASE-2-LOG.md)). The Air's offsite vault is not
+installed.
 
 ## Trust model
 
-- Capture hosts are not trusted to declare correctness; the mini re-hashes and
-  re-inspects every accepted file.
+- Capture hosts are not trusted to declare correctness; the PC's intake re-hashes
+  and re-inspects every accepted file (D-024).
 - Transport encryption does not replace the content manifest.
 - Model worker processes are dependency isolation boundaries, not security sandboxes.
 - Blind review rehashes a stored audition run's full result/evidence chain before it
