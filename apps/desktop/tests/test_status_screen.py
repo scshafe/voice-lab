@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import threading
 from collections.abc import Iterator
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -13,7 +14,11 @@ from conftest import AppRig, Window, make_rig, open_window
 from fakes import FakeIssuer
 from synthetic import config_for, mint
 from voice_lab_desktop.config import Config, load_config
-from voice_lab_desktop.screens.status import client_problem, watch_lines
+from voice_lab_desktop.screens.status import client_problem, host_lines, host_warning, watch_lines
+
+from cole_voice_lab.api.contracts import HostStatus
+from cole_voice_lab.host_alerts import alert_from_environment, record_alert
+from cole_voice_lab.storage_contracts import DestinationStaleness, VaultStaleness
 
 
 def browser(url: str) -> None:
@@ -148,3 +153,113 @@ def test_nothing_in_the_code_names_a_server() -> None:
 def test_status_offers_the_evidence_report(qtbot: Any, window: Window) -> None:
     window.find("openReport").clicked.emit()
     assert window.rig.opened == [f"{window.rig.served.url}/view/report"]
+
+
+# -- the PC's units (GET /api/v1/status; review #155, Q2) ------------------------------------
+
+
+def test_status_shows_the_pcs_units_and_warns_of_a_failure(qtbot: Any, window: Window) -> None:
+    status = window.model.status
+    window.model.navigate("status")
+    qtbot.waitUntil(lambda: status.state == "loaded", timeout=10000)
+    # A PC without a bound vault or the alert units says so, and warns of nothing.
+    assert status.hostLines == [
+        "Vault copies: no destination is bound on the PC.",
+        "Failed units: the alert units are not installed on the PC.",
+    ]
+    assert status.hostWarning == ""
+    assert not window.find("hostWarning").property("visible")
+    alerts = window.rig.tmp / "server" / "alerts"
+    alerts.mkdir(mode=0o700)
+    record_alert(
+        alerts,
+        alert_from_environment(
+            {"MONITOR_SERVICE_RESULT": "exit-code"},
+            unit="voice-lab-vault-laptop.service",
+            now=datetime(2026, 12, 7, 2, 41, tzinfo=UTC),
+        ),
+    )
+    status.refresh()
+    qtbot.waitUntil(lambda: status.hostWarning != "", timeout=10000)
+    assert status.hostWarning == "On the PC, voice-lab-vault-laptop.service failed."
+    assert status.hostLines[-1] == (
+        "voice-lab-vault-laptop.service failed (exit-code) at 2026-12-07 02:41 UTC."
+    )
+    qtbot.waitUntil(lambda: window.find("hostWarning").property("visible"), timeout=5000)
+
+
+def _row(destination: str, age: int | None, stale: bool | None, limit: int | None) -> Any:
+    return DestinationStaleness(
+        destination=destination,
+        generation=0 if age is None else 4,
+        age_seconds=age,
+        stale_after_seconds=limit,
+        stale=stale,
+    )
+
+
+def test_host_lines_and_warning_read_the_vault_and_the_alerts() -> None:
+    now = datetime(2026, 12, 7, 9, 0, tzinfo=UTC)
+    vault = VaultStaleness(
+        library_id="lib-20261006-0123456789ab",
+        checked_at=now,
+        destinations=(
+            _row("laptop", 40 * 3600, True, 36 * 3600),
+            _row("air", None, True, 14 * 86_400),
+            _row("usb", 1800, None, None),
+        ),
+        stale=("laptop", "air"),
+        ok=False,
+    )
+    status = HostStatus(
+        checked_at=now,
+        vault=vault,
+        alerts_installed=True,
+        alerts=(),
+        unreadable_alerts=2,
+    )
+    assert host_lines(status) == [
+        "Vault copy, laptop: generation 4, current 1 d 16 h ago (stale: over 1 d 12 h).",
+        "Vault copy, air: nothing copied yet (stale: over 14 d 0 h).",
+        "Vault copy, usb: generation 4, current 30 min ago.",
+        "2 alert record(s) could not be read.",
+    ]
+    assert host_warning(status) == (
+        "On the PC, the vault copy on laptop is stale; the vault copy on air is stale; "
+        "some alerts could not be read."
+    )
+    unreadable = HostStatus(
+        checked_at=now,
+        vault=None,
+        vault_error="StorageIntegrityError: a record is unsafe",
+        alerts_installed=True,
+        alerts=(),
+        unreadable_alerts=0,
+        alerts_error="PermissionError: denied",
+    )
+    assert host_lines(unreadable) == [
+        "Vault copies: their records could not be read "
+        "(StorageIntegrityError: a record is unsafe).",
+        "Failed units: the alerts could not be read (PermissionError: denied).",
+    ]
+    assert host_warning(unreadable) == (
+        "On the PC, the vault copies' records could not be read; some alerts could not be read."
+    )
+    healthy = HostStatus(
+        checked_at=now,
+        vault=VaultStaleness(
+            library_id="lib-20261006-0123456789ab",
+            checked_at=now,
+            destinations=(_row("laptop", 5 * 3600, False, 36 * 3600),),
+            stale=(),
+            ok=True,
+        ),
+        alerts_installed=True,
+        alerts=(),
+        unreadable_alerts=0,
+    )
+    assert host_lines(healthy) == [
+        "Vault copy, laptop: generation 4, current 5 h ago.",
+        "No unit has failed since its last success.",
+    ]
+    assert host_warning(healthy) == ""

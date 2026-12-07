@@ -6,6 +6,8 @@ client version), ``GET /api/v1/summary`` (the playback, transcript-text and feat
 gates) and ``GET /api/v1/watch`` (the job runner's watcher), and counts the local spool
 (measurement sessions and packaged prompted sessions waiting for the server's acceptance;
 prompted ones held on this machine until spike S-1 passes, D-042, are counted apart).
+``GET /api/v1/status`` adds the PC's own units: how old each vault copy is, and the host units
+whose last run failed (review #155, Q2), with a warning when either needs the owner.
 """
 
 from __future__ import annotations
@@ -15,7 +17,7 @@ from typing import Any
 
 from PySide6.QtCore import Signal, Slot
 
-from cole_voice_lab.api.contracts import ApiMeta
+from cole_voice_lab.api.contracts import ApiMeta, HostStatus
 from cole_voice_lab.api.journey_contracts import JourneySummary, WatchStatus
 
 from .. import __version__
@@ -25,6 +27,7 @@ from ..prompted import uploads as prompted_uploads
 from ..prompted.store import PromptedStore
 from ..viewmodel import AppContext, ViewModel, qproperty
 
+type _Answers = tuple[ApiMeta, JourneySummary | None, WatchStatus | None, str, HostStatus | str]
 _VERSION = re.compile(r"^(\d+)\.(\d+)\.(\d+)")
 
 
@@ -66,6 +69,62 @@ def watch_lines(watch: WatchStatus) -> list[str]:
     return lines
 
 
+def _age(seconds: int) -> str:
+    days, rest = divmod(seconds, 86_400)
+    hours = rest // 3600
+    if days:
+        return f"{days} d {hours} h"
+    return f"{hours} h" if hours else f"{rest // 60} min"
+
+
+def host_lines(status: HostStatus) -> list[str]:
+    """The PC's vault copies and failed units, in plain lines."""
+    lines: list[str] = []
+    vault = status.vault
+    if vault is None:
+        lines.append(f"Vault copies: their records could not be read ({status.vault_error}).")
+    elif not vault.destinations:
+        lines.append("Vault copies: no destination is bound on the PC.")
+    for row in () if vault is None else vault.destinations:
+        if row.age_seconds is None:
+            text = f"Vault copy, {row.destination}: nothing copied yet"
+        else:
+            text = (
+                f"Vault copy, {row.destination}: generation {row.generation}, "
+                f"current {_age(row.age_seconds)} ago"
+            )
+        if row.stale and row.stale_after_seconds is not None:
+            text += f" (stale: over {_age(row.stale_after_seconds)})"
+        lines.append(text + ".")
+    if status.alerts_error is not None:
+        lines.append(f"Failed units: the alerts could not be read ({status.alerts_error}).")
+    elif not status.alerts_installed:
+        lines.append("Failed units: the alert units are not installed on the PC.")
+    elif not status.alerts and not status.unreadable_alerts:
+        lines.append("No unit has failed since its last success.")
+    for alert in status.alerts:
+        when = alert.failed_at.strftime("%Y-%m-%d %H:%M UTC")
+        lines.append(f"{alert.unit} failed ({alert.result}) at {when}.")
+    if status.unreadable_alerts:
+        lines.append(f"{status.unreadable_alerts} alert record(s) could not be read.")
+    return lines
+
+
+def host_warning(status: HostStatus) -> str:
+    """What on the PC needs the owner ("" when nothing does)."""
+    problems: list[str] = []
+    if status.vault is None:
+        problems.append("the vault copies' records could not be read")
+    else:
+        problems += [f"the vault copy on {name} is stale" for name in status.vault.stale]
+    if status.alerts:
+        units = ", ".join(alert.unit for alert in status.alerts)
+        problems.append(f"{units} failed")
+    if status.alerts_error is not None or status.unreadable_alerts:
+        problems.append("some alerts could not be read")
+    return ("On the PC, " + "; ".join(problems) + ".") if problems else ""
+
+
 class StatusModel(ViewModel):
     changed = Signal()
     spoolChanged = Signal()
@@ -80,6 +139,8 @@ class StatusModel(ViewModel):
     transcriptTextEnabled = qproperty(bool, "transcriptTextEnabled", changed)
     featureDetailEnabled = qproperty(bool, "featureDetailEnabled", changed)
     watchLines = qproperty("QVariantList", "watchLines", changed)
+    hostLines = qproperty("QVariantList", "hostLines", changed)
+    hostWarning = qproperty(str, "hostWarning", changed)
     pendingCount = qproperty(int, "pendingCount", spoolChanged)
     failedCount = qproperty(int, "failedCount", spoolChanged)
     spoolText = qproperty(str, "spoolText", spoolChanged)
@@ -100,6 +161,8 @@ class StatusModel(ViewModel):
                 "transcriptTextEnabled": False,
                 "featureDetailEnabled": False,
                 "watchLines": [],
+                "hostLines": [],
+                "hostWarning": "",
                 "pendingCount": 0,
                 "failedCount": 0,
                 "spoolText": "",
@@ -126,6 +189,8 @@ class StatusModel(ViewModel):
             transcriptTextEnabled=False,
             featureDetailEnabled=False,
             watchLines=[],
+            hostLines=[],
+            hostWarning="",
         )
 
     @Slot()
@@ -136,7 +201,7 @@ class StatusModel(ViewModel):
             return
         self._set(self.changed, state="loading", error="")
 
-        def work() -> tuple[ApiMeta, JourneySummary | None, WatchStatus | None, str]:
+        def work() -> _Answers:
             api = context.api()
             meta = api.meta()
             try:
@@ -145,16 +210,17 @@ class StatusModel(ViewModel):
                 missing = ""
             except Exception as exc:  # noqa: BLE001 - shown; meta alone still says a lot
                 summary, watch, missing = None, None, str(exc)
-            return meta, summary, watch, missing
+            try:
+                host: HostStatus | str = api.status()
+            except Exception as exc:  # noqa: BLE001 - shown in the PC's card
+                host = str(exc)
+            return meta, summary, watch, missing, host
 
-        def done(
-            result: tuple[ApiMeta, JourneySummary | None, WatchStatus | None, str] | None,
-            error: BaseException | None,
-        ) -> None:
+        def done(result: _Answers | None, error: BaseException | None) -> None:
             if error is not None or result is None:
                 self._set(self.changed, state="failed", error=self.failure(error or ValueError()))
                 return
-            meta, summary, watch, missing = result
+            meta, summary, watch, missing, host = result
             self._set(
                 self.changed,
                 state="loaded",
@@ -167,6 +233,12 @@ class StatusModel(ViewModel):
                 transcriptTextEnabled=bool(summary and summary.transcript_text_enabled),
                 featureDetailEnabled=bool(summary and summary.feature_detail_enabled),
                 watchLines=watch_lines(watch) if watch is not None else [],
+                hostLines=(
+                    host_lines(host)
+                    if isinstance(host, HostStatus)
+                    else [f"The server did not answer /api/v1/status: {host}"]
+                ),
+                hostWarning=host_warning(host) if isinstance(host, HostStatus) else "",
             )
 
         context.tasks.submit(work, done)
