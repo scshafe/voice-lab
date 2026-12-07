@@ -1,5 +1,9 @@
 # Capture, transfer, and intake
 
+**Status (2026-12-07): superseded.** The Mac mini intake this describes is retired: the PC is the
+home host (D-021), and recordings reach it through its HTTPS intake and one validator
+(D-024; [HOME_HOST_INTAKE.md](HOME_HOST_INTAKE.md)). Kept for the record.
+
 This is the operational and security contract for moving Cole's natural voice
 from the UMIK-1 on the MacBook Air to the private asset root on the Mac mini.
 It does not authorize deployment, unattended recording, hosted processing, or

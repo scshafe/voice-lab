@@ -1,5 +1,10 @@
 # Native recording library
 
+**Status (2026-12-07): legacy.** This is the Qt Widgets desktop of September 2026
+(`voice-lab desktop`). voice-lab.app (`apps/desktop`, D-025, D-037, D-042) replaces it, and
+its prompt studio is where recording work goes (D-058). It is kept, and still verified,
+until its removal (review #155, Q10, the owner's decision).
+
 Cole Voice Lab opens a standalone Python desktop window. The interface uses
 native Qt widgets; Python controls buffered macOS Audio Queue capture in an isolated
 local worker. It does not

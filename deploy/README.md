@@ -1,14 +1,18 @@
 # Deployment assets
 
-These files are reviewed templates, not an automatically active service.
+These files are reviewed templates, not an automatically active service. The PC's
+deployment is `stack/`, `host/` and `host-manual/`: the runner lane installs the first
+two on every merge to `main`, and the third is installed by hand.
 
-The Mac mini intake below predates the rename to `voice-lab` and keeps its
+**Status (2026-12-07): the Mac mini intake below is retired** (D-021, D-024: the PC's
+HTTPS intake replaces it). It predates the rename to `voice-lab` and keeps its
 `cole-voice-lab` paths and LaunchAgent label (see the README's "Name, asset roots
 and stable identifiers").
 
 The [encrypted library vault](vault/README.md) has a separate offline image build,
 disposable local container check, and dedicated Tailscale sidecar deployment.
-Its templates are built but not deployed; all remote setup happens with Cole.
+The laptop's vault was deployed from these templates on 2026-10-06
+([PHASE-2-LOG.md](../docs/design/PHASE-2-LOG.md)); all remote setup happens with Cole.
 
 ## Mini intake
 

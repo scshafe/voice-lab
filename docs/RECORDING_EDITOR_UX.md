@@ -1,5 +1,9 @@
 # Recording editor UX decisions
 
+**Status (2026-12-07): legacy.** These decisions are for the Qt Widgets desktop's editor
+([DESKTOP.md](DESKTOP.md)). The prompt studio in voice-lab.app follows D-051 and D-058
+([RECORDING-LOOP.md](design/RECORDING-LOOP.md)).
+
 This records the treatment of the September 8, 2026 recording-editor feedback.
 The implementation stays in the existing native desktop window and waveform
 widget; capture, playback, raw preservation, consent, and model boundaries do

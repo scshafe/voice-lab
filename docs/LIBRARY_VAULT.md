@@ -1,5 +1,11 @@
 # The library vault: an encrypted durable copy of the whole library
 
+**Status (2026-12-07):** this page was written when the Mac held the library. Since D-023
+(2026-10-06) the PC holds the working library and seals every generation; its key is an
+encrypted systemd credential there ("The PC" below). The laptop's vault has been bound and
+copied to nightly since 2026-10-06 ([PHASE-2-LOG.md](design/PHASE-2-LOG.md)); the Air's
+(phase 3) is not installed. Where the text says "the Mac", read the library's host.
+
 The vault is a second copy of the recording library — takes, records, the prompt database,
 edits, datasets and finished fine-tune runs — encrypted on the Mac and stored somewhere the
 Mac can reach. It exists so that the library survives the Mac, and so that a finished
@@ -807,13 +813,11 @@ Air, the Air's tokens and policy grant, its approval with `tag:voice-lab-vault-a
 binding with `memos`, the first seeding at home, the copier pair installed by hand on the PC,
 and the drill fetched while the Air is away (`deploy/vault/macos/README.md`).
 
-Phase 2 (D-023, D-034) still requires Cole: the laptop vault stack (the `deploy/vault/`
-templates on the laptop), the library key with its recovery sheet and the laptop's tokens
-created on the PC and encrypted as credentials, the laptop destination approved and bound,
-the copier timer enabled, and the first push and restore drill. D-020's Step 15 gates for
-the Mac (the pending combined app build/install, the sidecar image pin, the single-use join
-key, the endpoint in Cole's inventory) apply to the laptop vault in the same way. Each remote
-or tailnet action requires approval. Cole creates the key and tokens privately and stores
-the recovery sheet before the first push, full verify and empty-root restore drill.
-Archiving or removing any real run is a separate per-run choice. No deployment is implied
-by the templates or the synthetic gates; see [the host runbook](../deploy/vault/README.md).
+Phase 2 (D-023, D-034) was deployed on 2026-10-06 ([PHASE-2-LOG.md](design/PHASE-2-LOG.md)).
+The laptop's vault stack runs. The library key and the laptop's tokens are encrypted
+credentials on the PC. The destination is approved and bound, the copier timer runs nightly,
+and a restore drill passed on synthetic data. Two of Cole's steps are still open: the recovery
+sheet stored offline, and a restore drill of real data. Each remote or tailnet action
+requires approval. Archiving or removing any real run is a separate per-run choice. No
+deployment is implied by the templates or the synthetic gates; see
+[the host runbook](../deploy/vault/README.md).

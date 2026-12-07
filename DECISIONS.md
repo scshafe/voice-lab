@@ -2210,3 +2210,27 @@ The plan, its inventory and its progress are in
 - **The order.** The inventory and the plan come first. Then one small PR per page, each with
   tests, CI green before each merge. The Mac's checks join the list in
   [docs/design/RECORDING-LOOP.md](docs/design/RECORDING-LOOP.md).
+
+## D-060 — The repository is public
+
+Recorded 2026-12-07, from the owner's decisions on the November review (#155, Q1). The owner
+made `scshafe/voice-lab` public on 2026-10-18. Before that, the publication screen of
+2026-10-05 ([docs/PUBLICATION-SCREEN.md](docs/PUBLICATION-SCREEN.md)) had found no credential
+and no private asset in the tree or its history. No decision recorded the change when it
+happened. The phase 4 log's note of 2026-10-11, that Actions does not run for this private
+repository, was true when it was written.
+
+- **What changed.**
+  - Hosted CI (GitHub Actions, `.github/workflows/ci.yml`) runs on every push and pull
+    request. It is free for a public repository, so D-028 allows it. It first passed on
+    2026-10-19 (#94).
+  - The deploy's log on GitHub is a summary only.
+  - Landing waits for CI to be green (AGENTS.md, "Verify and landing").
+- **What did not change.** Design §4.4 ([VOICE-PLATFORM.md](docs/design/VOICE-PLATFORM.md))
+  still says what may be public and what never is:
+  - recordings and derived audio, weights, approvals, ledgers and run evidence never enter
+    Git (`scripts/guard-private-assets`);
+  - the tailnet's name and addresses appear only as placeholders.
+- **Phase 6 out of order.** Design §9 put publication in phase 6 with the rename and the
+  retirements (D-029). Publication came first; the rename, the Swift app's removal and the
+  removal of the Mini's files are still to do.

@@ -1,5 +1,10 @@
 # References, datasets, and fine-tuning transfer plans
 
+**Status (2026-12-07): mostly historical.** Zero-shot reference publishing served the Mac's
+bake-off, which D-057 retired. A hosted GPU is ruled out by D-028 (free, and on the owner's
+own hardware). Fine-tuning reads takes from the library directly and uses no dataset
+manifest ([FINETUNE.md](FINETUNE.md)).
+
 `cole_voice_lab.references` and `cole_voice_lab.datasets` form the derived-data
 boundary after capture intake. They never edit accepted raw recordings and have
 no network or remote-execution behavior.

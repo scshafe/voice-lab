@@ -1,5 +1,10 @@
 # Capture-kit build and bootstrap
 
+**Status (2026-12-07): superseded.** The capture kit installed the lab on the MacBook capture host
+for the Mac mini intake, which D-021 and D-024 retired. voice-lab.app (`apps/desktop`) is the
+capture client and uploads to the PC ([HOME_HOST_INTAKE.md](HOME_HOST_INTAKE.md)). Kept for
+the record.
+
 The capture kit is an offline installation bundle for the MacBook capture host.
 It contains the lab wheel, its exact runtime dependency wheels, a hash-locked
 requirements file, a non-operative site-config example, and the bootstrap

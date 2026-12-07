@@ -12,7 +12,8 @@ D-044.)
 
 - A native macOS pilot recorder with exact prompts and lossless mono PCM.
 - Deterministic manifests, portable QC, secure Tailnet transfer planning, and a
-  fail-closed Mac mini intake.
+  fail-closed intake (on the PC since phase 2, D-021 and D-024; the Mac mini's is
+  retired).
 - Permission-restricted asset layout, consent/provenance records, immutable raw
   storage, reference selection, and derived-dataset boundaries.
 - Isolated workers for Qwen3-TTS 1.7B Base, Chatterbox Turbo, Chatterbox
