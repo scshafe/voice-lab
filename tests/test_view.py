@@ -36,6 +36,8 @@ from cole_voice_lab.api.corpus_routes import CorpusRoutes
 from cole_voice_lab.api.journey_routes import JourneyRoutes
 from cole_voice_lab.api.server import ApiServer
 from cole_voice_lab.api.staging import IntakeStaging
+from cole_voice_lab.api.status_routes import StatusRoutes
+from cole_voice_lab.host_alerts import DEFAULT_ALERTS_DIR
 from cole_voice_lab.journey.browser import JourneyConfig, JourneyStore
 from cole_voice_lab.journey.jsonio import write_json
 from cole_voice_lab.paths import AssetLayout
@@ -536,8 +538,9 @@ def test_serve_wires_the_view_with_the_api_verifier(
         ]
     )
     assert code == 0
-    corpus, journey, view = built["routes"]
+    corpus, status, journey, view = built["routes"]
     assert isinstance(corpus, CorpusRoutes)
+    assert isinstance(status, StatusRoutes) and status.alerts_dir == DEFAULT_ALERTS_DIR
     assert isinstance(view, ViewRoutes) and view.store is None
     assert view.verifier is built["verifier"]
     assert view.verifier.policy.allowed_subjects == (SUBJECT,)

@@ -12,7 +12,8 @@ tailnet sidecar and the Pocket ID door. Phase 2 serves:
   ``journey_intake.JourneyIntake`` in voice-journey's shapes (it checks the bearer itself).
 - whatever its ``routes`` answer (``api/routing.py``): the journey routes
   (``journey_routes.py``, ``serve --journey``), after the bearer check for ``/api/``,
-  and the read-only web view under ``/view/`` (``view/routes.py``), which checks the
+  ``GET /api/v1/status`` (``status_routes.py``: the vault copies' ages and the host units'
+  alerts), and the read-only web view under ``/view/`` (``view/routes.py``), which checks the
   door's forwarded identity or a bearer token itself;
 - with ``--speech-config``, ``/api/v1/speech`` (``speech/routes.py``, D-046): a
   self-authenticating prefix, whose route checks the registered callers' machine tokens
@@ -42,6 +43,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 from ..canonical import canonical_json_bytes
 from ..errors import VoiceLabError
+from ..host_alerts import DEFAULT_ALERTS_DIR
 from ..models import ContractModel
 from ..paths import AssetLayout
 from ..speech.config import load_speech_config
@@ -64,6 +66,7 @@ from .journey_routes import add_arguments as add_journey_arguments
 from .journey_routes import routes_from_options as journey_routes_from_options
 from .routing import Route, RouteRefusal, RouteRequest, RouteResponse
 from .staging import IntakeStaging, StagingError
+from .status_routes import StatusRoutes
 
 MAX_JSON_BODY_BYTES: Final = 1024 * 1024
 MAX_CHUNK_BYTES: Final = 64 * 1024 * 1024
@@ -598,6 +601,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     serve.add_argument("--port", type=int, default=DEFAULT_PORT)
     serve.add_argument("--once", action="store_true", help="bind, report, and exit")
     serve.add_argument(
+        "--alerts-dir",
+        type=Path,
+        default=DEFAULT_ALERTS_DIR,
+        help=f"the host units' alerts, for GET /api/v1/status (default {DEFAULT_ALERTS_DIR})",
+    )
+    serve.add_argument(
         "--speech-config",
         type=Path,
         help="serve /api/v1/speech for the callers this configuration registers (D-046)",
@@ -632,7 +641,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         AssetLayout.validate(Path(config.asset_root)),
         playback_approval=options.playback_approval,
     )
-    routes: tuple[Route, ...] = (corpus, journey, view)
+    status = StatusRoutes(AssetLayout.validate(Path(config.asset_root)), options.alerts_dir)
+    routes: tuple[Route, ...] = (corpus, status, journey, view)
     self_authenticating: tuple[str, ...] = ()
     if options.speech_config is not None:
         try:

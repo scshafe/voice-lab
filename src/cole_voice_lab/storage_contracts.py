@@ -1161,6 +1161,42 @@ class VaultRequestRecord(ContractModel):
         return self
 
 
+# -- staleness (vault_health; design §4.3 "Staleness") ---------------------------------------
+
+
+class DestinationStaleness(ContractModel):
+    """One destination's copy: the newest complete generation and how old it is.
+
+    ``age_seconds`` is ``None`` when nothing was copied there; ``stale`` is ``None`` for a
+    destination without a threshold, else whether its copy is older than it (or absent).
+    """
+
+    destination: str = Field(min_length=1, max_length=64)
+    generation: int = Field(ge=0)
+    manifest_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+    created_at: UtcTimestamp | None = None
+    current_at: UtcTimestamp | None = None
+    verified_at: UtcTimestamp | None = None
+    age_seconds: int | None = Field(default=None, ge=0)
+    stale_after_seconds: int | None = Field(default=None, ge=1)
+    stale: bool | None = None
+
+
+class VaultStaleness(ContractModel):
+    """Every bound destination of the library, checked at ``checked_at``.
+
+    ``library_id`` is ``None`` when the library has no identity yet (``vault init`` was never
+    run); then no destination is listed. ``ok`` is False when any destination is stale.
+    """
+
+    schema_version: Literal["voice-lab.vault-staleness/v1"] = "voice-lab.vault-staleness/v1"
+    library_id: str | None = None
+    checked_at: UtcTimestamp
+    destinations: tuple[DestinationStaleness, ...]
+    stale: tuple[str, ...]
+    ok: bool
+
+
 STORAGE_SCHEMA_MODELS: dict[str, type[ContractModel]] = {
     "storage-blob-ref": BlobRef,
     "storage-ref-value": RefValue,

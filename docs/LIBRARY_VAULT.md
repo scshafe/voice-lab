@@ -613,9 +613,12 @@ voice-lab finetune restore-run --run R [--runtime-root P]
 - `staleness` reads only local records and prints, per destination, the newest complete
   generation, when it was created, when a push last found it current (`current_at`: the push
   that stored it, or a later one that found nothing to copy), when it was last verified, its
-  age and whether it is stale. `air` is stale after 14 days, and any destination after its
+  age and whether it is stale. `laptop` is stale after 36 hours (one missed night) and `air`
+  after 14 days (`vault_health.DEFAULT_STALE_AFTER`), and any destination after its
   `--stale-after` (`laptop=3d`); a destination with a threshold that was never copied is
-  stale. Exit 0, or 1 with `--check` when one is stale (the health check). Durations are a
+  stale. Exit 0, or 1 with `--check` when one is stale: the PC's daily
+  `voice-lab-vault-staleness` unit, whose failure is recorded as an alert
+  (`deploy/host-manual/README.md`, "The alerts"; `GET /api/v1/status`). Durations are a
   whole number and one of `s`, `m`, `h`, `d`.
 - `approve --tag` names the vault node's tag: `tag:voice-lab-vault` (the default, the
   laptop's) or `tag:voice-lab-vault-<suffix>` (the Air's is `tag:voice-lab-vault-air`); no
@@ -753,7 +756,8 @@ re-hashed once. The operator can push at once with `vault push --destination air
 (`checked.json`'s `current_at`; a destination pushed before that record existed counts from
 `state.json`'s `updated_at`), so an unchanged library neither ages its copy nor makes the
 hourly run re-read the whole library once a week has passed. `vault staleness --json` reports
-every destination and flags the Air's copy after 14 days, for the health check.
+every destination and flags the Air's copy after 14 days (the laptop's after 36 hours); the PC
+checks it daily and records a stale copy as an alert (`GET /api/v1/status`).
 
 **The Air's tag.** The Air's vault is its own node, `voice-lab-vault-air`, with
 `tag:voice-lab-vault-air`; its approval names that tag (`vault approve --tag

@@ -18,6 +18,7 @@ from .api.contracts import (
 )
 from .api.corpus_contracts import CORPUS_API_SCHEMA_MODELS
 from .api.journey_contracts import JOURNEY_API_SCHEMA_MODELS
+from .api.status_routes import HOST_STATUS_SCHEMA_MODELS
 from .audition import (
     AuditionPlan,
     AuditionRunManifest,
@@ -48,6 +49,7 @@ from .datasets import (
 from .diagnostic_roots import DiagnosticRootMarker
 from .finetune import FINETUNE_SCHEMA_MODELS
 from .home_host import HomeHostApproval, HomeHostBinding, HomeHostLedgerEntry
+from .host_alerts import HOST_ALERT_SCHEMA_MODELS
 from .intake import IntakeReceipt
 from .intake_publisher import IntakeAcceptanceRecord, IntakeRefusalRecord
 from .library_replication_service import VAULT_SUPERVISOR_SCHEMA_MODELS
@@ -89,6 +91,7 @@ from .speech.config import SpeechConfig
 from .speech.contracts import SPEECH_SCHEMA_MODELS
 from .speech.release import BaseVoice, VoiceRelease
 from .storage_contracts import STORAGE_SCHEMA_MODELS
+from .vault_health import VAULT_HEALTH_SCHEMA_MODELS
 
 # A ``**`` merge silently keeps the last value of a repeated name; tests/test_schema.py
 # refuses any name this literal would register twice.
@@ -163,6 +166,9 @@ SCHEMA_MODELS: dict[str, type[BaseModel]] = {
     **FINETUNE_SCHEMA_MODELS,
     **CORPUS_API_SCHEMA_MODELS,
     **JOURNEY_API_SCHEMA_MODELS,
+    **HOST_STATUS_SCHEMA_MODELS,
+    **HOST_ALERT_SCHEMA_MODELS,
+    **VAULT_HEALTH_SCHEMA_MODELS,
     "fine-tuning-transfer-plan": FineTuningTransferPlan,
     "headphone-review": HeadphoneReviewEvidence,
     "hosted-transfer-approval": HostedTransferApproval,

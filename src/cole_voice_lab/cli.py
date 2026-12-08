@@ -15,12 +15,11 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Literal, NamedTuple, cast, get_args
 
 from pydantic import BaseModel, JsonValue, TypeAdapter, ValidationError
 
-from . import cli_corpus_import, cli_home_host, cli_models, cli_speech
+from . import cli_alerts, cli_corpus_import, cli_home_host, cli_models, cli_speech
 from .blind import (
     ScoreSheet,
     aggregate_scores,
@@ -119,10 +118,6 @@ VAULT_FILE_CLASSES = (
     "records",
     "training",
 )
-# How long a destination's copy may go without being found current before ``vault staleness``
-# flags it, unless ``--stale-after`` says otherwise: the Air, the offsite copy that is pushed
-# weekly, after 14 days (design §4.3 "Staleness").
-DEFAULT_STALE_AFTER: Mapping[str, timedelta] = MappingProxyType({"air": timedelta(days=14)})
 _DURATION = re.compile(r"^([1-9][0-9]{0,5})([smhd])$")
 _DURATION_UNITS = {"s": "seconds", "m": "minutes", "h": "hours", "d": "days"}
 VAULT_BACKENDS = ("local-directory", "tailnet-vault")
@@ -3202,57 +3197,25 @@ def _vault_drill(options: argparse.Namespace) -> int:
 def _vault_staleness(options: argparse.Namespace) -> int:
     """The age of every destination's newest complete generation, from local records only.
 
-    Design §4.3 "Staleness": a copy is as old as the last time a push found it holding the
-    library (``read_freshness``); a destination with a threshold (the Air: 14 days, or any
-    ``--stale-after``) is flagged once its copy is older, or when nothing was ever copied
-    there. Nothing is sent to any vault and nothing is written. Exit status 0, or with
-    ``--check`` 1 when a destination is stale (for the health check).
+    Design §4.3 "Staleness" (``vault_health``): a destination with a threshold (the laptop: 36
+    hours; the Air: 14 days; or any ``--stale-after``) is flagged once its copy is older, or
+    when nothing was ever copied there. Nothing is sent to any vault and nothing is written.
+    Exit status 0, or with ``--check`` 1 when a destination is stale (the daily check unit).
     """
-    from .library_generations import read_freshness
-    from .storage_binding import read_library_identity, vault_destinations
+    from .vault_health import vault_staleness
 
-    layout = _vault_layout(options)
-    identity = read_library_identity(layout)
-    thresholds = dict(DEFAULT_STALE_AFTER) | dict(options.stale_after)
-    now = datetime.now(UTC)
-    rows: list[dict[str, JsonValue]] = []
-    stale: list[str] = []
-    library_id = None if identity is None else identity.library_id
-    for destination in () if library_id is None else vault_destinations(layout):
-        freshness = read_freshness(layout, cast(str, library_id), destination)
-        age = freshness.age(now)
-        threshold = thresholds.get(destination)
-        flagged = None if threshold is None else age is None or age > threshold
-        if flagged:
-            stale.append(destination)
-        rows.append(
-            {
-                "destination": destination,
-                "generation": freshness.generation,
-                "manifest_sha256": freshness.manifest_sha256,
-                "created_at": _timestamp_json(freshness.created_at),
-                "current_at": _timestamp_json(freshness.current_at),
-                "verified_at": _timestamp_json(freshness.verified_at),
-                "age_seconds": _seconds(age),
-                "stale_after_seconds": _seconds(threshold),
-                "stale": flagged,
-            }
-        )
-    document: dict[str, JsonValue] = {
-        "library_id": library_id,
-        "checked_at": now.isoformat(),
-        "destinations": cast(JsonValue, rows),
-        "stale": cast(JsonValue, stale),
-        "ok": not stale,
-    }
+    report = vault_staleness(
+        _vault_layout(options), now=datetime.now(UTC), stale_after=dict(options.stale_after)
+    )
+    document = cast(dict[str, JsonValue], report.model_dump(mode="json"))
     if options.json:
         _json_print(document)
     else:
-        for row in rows:
+        for row in cast(list[Mapping[str, JsonValue]], document["destinations"]):
             print(_vault_staleness_line(row))
-        if not rows:
+        if not report.destinations:
             print("no destination has been bound or copied to")
-    return 1 if options.check and stale else 0
+    return 1 if options.check and report.stale else 0
 
 
 def _vault_staleness_line(row: Mapping[str, JsonValue]) -> str:
@@ -3985,6 +3948,7 @@ def build_parser() -> argparse.ArgumentParser:
     cli_corpus_import.register(commands)
     cli_speech.register(commands)
     cli_models.register(commands)
+    cli_alerts.register(commands)
 
     sync = commands.add_parser("sync", help="plan or explicitly execute private Tailnet upload")
     sync_commands = sync.add_subparsers(dest="sync_command", required=True)
@@ -4308,7 +4272,7 @@ def build_parser() -> argparse.ArgumentParser:
         action="append",
         default=[],
         metavar="DESTINATION=DURATION",
-        help="flag a destination's copy older than this (default: air=14d)",
+        help="flag a destination's copy older than this (default: laptop=36h, air=14d)",
     )
     vault_staleness.add_argument("--json", action="store_true")
     vault_staleness.add_argument(

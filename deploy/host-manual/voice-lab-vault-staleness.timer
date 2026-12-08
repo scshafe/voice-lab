@@ -1,0 +1,13 @@
+# The vault copies' staleness check, daily at 09:00 (starts voice-lab-vault-staleness.service),
+# well after the laptop's nightly copy at 02:30. Persistent= catches up a day the PC was off.
+# Installed by hand with its service (README.md here).
+[Unit]
+Description=voice-lab vault copies: staleness check, daily
+
+[Timer]
+OnCalendar=*-*-* 09:00:00
+RandomizedDelaySec=15min
+Persistent=true
+
+[Install]
+WantedBy=timers.target
