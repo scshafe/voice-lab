@@ -22,6 +22,11 @@
 # /usr/bin/tailscale (the local tailscaled socket) and connects to the checked
 # 100.64.0.0/10 address; nothing else is reachable.
 #
+# First (ExecStartPre=) the journey's verdicts and goals are copied from its state directory
+# into the library's provenance/journey-state/ (src/cole_voice_lab/journey_state_records.py),
+# so the push seals them as records: they live outside the asset root, which nothing else
+# copies (review #155, Q2). The state directory is read, never written.
+#
 # A failure starts voice-lab-alert.service (OnFailure=), which records it where the owner
 # sees it (GET /api/v1/status, the desktop app's Status; review #155, Q2); a success removes
 # that record (ExecStartPost=). The alerts directory is optional here (ReadWritePaths=-…): a
@@ -39,6 +44,7 @@ Group=voice-lab
 UMask=0077
 ImportCredential=private.cole.voice-lab.vault.*
 ImportCredential=private.cole.voice-lab.vault-destination.laptop.*
+ExecStartPre=/opt/voice-lab/current/bin/voice-lab vault journey-state --asset-root /data/voice-lab/lab --state-dir /data/voice-lab/state/journey
 ExecStart=/opt/voice-lab/current/bin/voice-lab vault push --asset-root /data/voice-lab/lab --destination laptop
 ExecStart=/opt/voice-lab/current/bin/voice-lab vault verify --asset-root /data/voice-lab/lab --destination laptop
 ExecStartPost=/opt/voice-lab/current/bin/voice-lab alerts clear --alerts-dir /data/voice-lab/state/alerts --unit voice-lab-vault-laptop.service

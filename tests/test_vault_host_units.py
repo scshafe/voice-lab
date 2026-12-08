@@ -379,3 +379,15 @@ def test_the_staleness_timer_is_daily_after_the_nightly_copy_and_catches_up() ->
     assert values(STALENESS_TIMER, "Timer", "OnCalendar") == ["*-*-* 09:00:00"]
     assert values(STALENESS_TIMER, "Timer", "Persistent") == ["true"]
     assert values(STALENESS_TIMER, "Install", "WantedBy") == ["timers.target"]
+
+
+def test_the_copiers_first_keep_the_journeys_judgements_in_the_library() -> None:
+    for unit in (SERVICE, AIR_SERVICE):
+        assert values(unit, "Service", "ExecStartPre") == [
+            f"{BINARY} vault journey-state --asset-root {LAB} "
+            "--state-dir /data/voice-lab/state/journey"
+        ], unit.name
+        # The state directory is read, never written: it is not among the writable paths.
+        assert not any(
+            "state/journey" in path for path in values(unit, "Service", "ReadWritePaths")
+        )

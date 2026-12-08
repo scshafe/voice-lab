@@ -3218,6 +3218,31 @@ def _vault_staleness(options: argparse.Namespace) -> int:
     return 1 if options.check and report.stale else 0
 
 
+def _vault_journey_state(options: argparse.Namespace) -> int:
+    """Copy the journey's state files that changed into ``provenance/journey-state/``
+    (``journey_state_records``); the laptop's copier runs this before each push."""
+    from .journey_state_records import keep_journey_state
+
+    result = keep_journey_state(_vault_layout(options), Path(options.state_dir))
+    if options.json:
+        _json_print(
+            {
+                "copied": list(result.copied),
+                "unchanged": list(result.unchanged),
+                "missing": list(result.missing),
+            }
+        )
+    else:
+        for label, names in (
+            ("copied", result.copied),
+            ("unchanged", result.unchanged),
+            ("missing", result.missing),
+        ):
+            if names:
+                print(f"{label}: {', '.join(names)}")
+    return 0
+
+
 def _vault_staleness_line(row: Mapping[str, JsonValue]) -> str:
     age = row["age_seconds"]
     if not isinstance(age, int):
@@ -4279,6 +4304,22 @@ def build_parser() -> argparse.ArgumentParser:
         "--check", action="store_true", help="exit 1 when a destination is stale"
     )
     vault_staleness.set_defaults(handler=_vault_staleness)
+
+    vault_journey = _vault_arguments(
+        vault_commands.add_parser(
+            "journey-state",
+            help="copy the journey's verdicts and goals into the library, for the vault and "
+            "the snapshots (journey_state_records)",
+        ),
+        destination=False,
+    )
+    vault_journey.add_argument(
+        "--state-dir",
+        default="/data/voice-lab/state/journey",
+        help="the journey's state directory (default /data/voice-lab/state/journey)",
+    )
+    vault_journey.add_argument("--json", action="store_true")
+    vault_journey.set_defaults(handler=_vault_journey_state)
 
     vault_audit = _vault_arguments(
         vault_commands.add_parser("audit", help="hold the vault's access log against this Mac's")
