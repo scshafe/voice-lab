@@ -101,6 +101,11 @@ def test_what_is_not_the_workers_take_is_not_saved(pc: PC, corpus: CorpusClient)
     wrong = captured.__class__(**{**captured.__dict__, "frames": captured.frames - 1})
     with pytest.raises(SpoolError, match="not what its continuity evidence describes"):
         corpus.save_take(pending, wrong)
+    # A size the WAV does not have is caught by the package's own reading of the audio, the
+    # one read of it a save makes (review #155, Q5); the package stays for the next save.
+    wrong_size = captured.__class__(**{**captured.__dict__, "size_bytes": captured.size_bytes + 2})
+    with pytest.raises(SpoolError, match="not what its continuity evidence describes"):
+        corpus.save_take(pending, wrong_size)
     os.chmod(captured.evidence_path, 0o644)
     with pytest.raises(SpoolError, match="cannot be saved: continuity.json is not private"):
         corpus.save_take(pending, captured)
