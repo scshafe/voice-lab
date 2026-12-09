@@ -9,8 +9,10 @@ suite with ``python -I``, which ignores ``PYTHONPATH``.
 
 from __future__ import annotations
 
+import gc
 import os
 import sys
+import threading
 import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
@@ -49,6 +51,38 @@ from voice_lab_desktop.measurement.simulated import (  # noqa: E402
 from voice_lab_desktop.measurement.store import SessionStore  # noqa: E402
 from voice_lab_desktop.playback import Clip  # noqa: E402
 from voice_lab_desktop.tokens import MemoryStore, Tokens  # noqa: E402
+
+#: The app's task pools name their threads with this prefix (``tasks.Tasks``).
+_POOL_PREFIX = "vld"
+
+
+@pytest.fixture(autouse=True)
+def _garbage_collected_at_rest() -> Iterator[None]:
+    """No cyclic garbage collection while a test runs; one after it, once its task pools
+    have drained (review #155, Q5b).
+
+    The suite's hangs (2026-10-14, 2026-10-31, 2026-11-09, and #176's CI run 48255652742,
+    whose stacks the verify bound caught) had the same shape. The GUI thread was
+    "Garbage-collecting" inside a Qt call (``AppModel.__init__``'s ``connect``,
+    ``setContextProperty``), freeing Qt objects that earlier tests left in reference cycles,
+    while a task-pool thread (the corpus spool's recovery) waited for the GIL. Collecting
+    only here, with no pool thread alive, frees those objects where nothing else runs.
+    Not a fix for the cycles themselves: the app collects as before.
+    """
+    was_enabled = gc.isenabled()
+    gc.disable()
+    try:
+        yield
+    finally:
+        deadline = time.monotonic() + 10.0
+        while time.monotonic() < deadline and any(
+            thread.name.startswith(_POOL_PREFIX) and thread.is_alive()
+            for thread in threading.enumerate()
+        ):
+            time.sleep(0.02)
+        gc.collect()
+        if was_enabled:
+            gc.enable()
 
 
 @pytest.fixture(autouse=True)

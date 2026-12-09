@@ -434,3 +434,12 @@ def test_the_wrapper_is_a_posix_sh_entry_point(tmp_path: Path) -> None:
         [str(WRAPPER), "--help"], capture_output=True, text=True, env=env, check=False
     )
     assert done.returncode == 0 and done.stdout.startswith("usage:"), done.stderr
+
+
+def test_the_suite_collects_garbage_only_between_tests() -> None:
+    """conftest's ``_garbage_collected_at_rest`` (review #155, Q5b): no automatic cyclic
+    collection while a test runs, so it never frees Qt objects inside a Qt call while a task
+    pool thread waits for the GIL."""
+    import gc
+
+    assert not gc.isenabled()
