@@ -90,6 +90,8 @@ MAX_RECORD_BYTES: Final = 64 * 1024
 ABANDONED_SUBMIT: Final = timedelta(hours=1)
 #: Written once the unfinished index holds every job that had not ended (``ensure``).
 UNFINISHED_INDEXED: Final = ".indexed"
+#: Made when a job is put back in the queue after its runner stopped (``restart``): once only.
+RESTARTED_NAME: Final = "restarted"
 # A cancel's claim older than this whose job is still queued: the API stopped in between.
 ABANDONED_CANCEL: Final = timedelta(minutes=1)
 TEXT_KEY_NAME: Final = "text-digest.key"
@@ -516,6 +518,10 @@ class SpeechStore:
             raise SpeechRefusal(
                 409, "idempotency_conflict", "this idempotency key was used for a different request"
             )
+        if existing.state.state == "failed":
+            # A failed job does not hold its key (review #155, Q9): the same request with the
+            # same key is a retry, and makes a new job, which then holds the key.
+            return None
         return existing
 
     def submit(
@@ -679,6 +685,24 @@ class SpeechStore:
             except FileExistsError:  # pragma: no cover - only the runner writes it back
                 pass
         (self.job_directory(job_id) / "claim").unlink(missing_ok=True)
+
+    def restart(self, job: Job) -> bool:
+        """Put a job a stopped runner left ``running`` back in the queue, once (review #155,
+        Q9): a deploy or a reboot should not cost the caller a turn. What it published is
+        withdrawn (its rerun renders the same bytes again: the seeds are derived), its state is
+        ``queued`` again, its queue marker is written and its claim removed. ``jobs/<id>/
+        restarted`` is made first and exclusively, so a job is restarted once at most: ``False``
+        when it was already, and the caller then ends it as before.
+        """
+        job_id = job.record.job_id
+        try:
+            write_new_private_file(self.job_directory(job_id) / RESTARTED_NAME, b"")
+        except FileExistsError:
+            return False
+        self.withdraw_audio(job)
+        self.write_state(SpeechJobState(job_id=job_id, state="queued"))
+        self.requeue(job_id)
+        return True
 
     def write_state(self, state: SpeechJobState) -> None:
         write_canonical_json(self.job_directory(state.job_id) / "status.json", state)

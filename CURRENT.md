@@ -60,9 +60,9 @@ disk and not in Git.
   - not built: the PC fine-tune job, corpus selection on the PC, the jobs API, and the Models,
     Blind review and Voice release screens.
 - **Drafts #31, #37 and #40** wait for gates 4 to 7.
-- **Dependabot #139** (filelock 4) cannot be installed: F5-TTS 1.1.22 pins cached-path 1.8.10,
-  which caps filelock below 4. The lock holds filelock 3.32.6
-  ([FINETUNE.md](docs/FINETUNE.md)).
+- **filelock 4** (Dependabot #139, #164, #165, closed under Q11) cannot be installed:
+  F5-TTS 1.1.22 needs cached-path, and every cached-path release caps filelock below 4. The lock
+  holds filelock 3.32.6 ([FINETUNE.md](docs/FINETUNE.md)).
 
 ## The owner's gates
 

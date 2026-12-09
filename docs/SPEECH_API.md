@@ -302,7 +302,9 @@ with a stable code, and every answer is `Cache-Control: no-store`.
   `422 callback_not_allowed`.
 - `idempotency_key`: optional, 1 to 128 characters of `[A-Za-z0-9._:-]`. A replay with the
   same key and the same body answers `200` with the same job; the same key with a different
-  body answers `409 idempotency_conflict`. Keys live as long as the job's record. Bodies are
+  body answers `409 idempotency_conflict`. Keys live as long as the job's record, except that a
+  job that ended `failed` does not hold its key: the same body under the same key is then a
+  retry, which makes a new job that holds the key from then on (review #155, Q9). Bodies are
   compared by their keyed digest, so a key whose job was made before the server's text key
   was replaced (§7) cannot be compared: it answers `409 idempotency_key_unverifiable`, and the
   caller retries with a new idempotency key.
@@ -497,8 +499,11 @@ entry cannot be written the job fails `internal_error` and its published segment
 unlisted and deleted; and a job that a killed runner left `running` without an entry has its
 segments withdrawn the same way when the next pass recovers it (a job whose entry was written
 before the kill keeps them). A runner that stops leaves nothing owned for ever: at its next
-start (and every pass) a job it left `running` ends `cancelled` when a cancel asked for it and
-fails `internal_error` otherwise, and a job it had claimed but not started is queued again, or
+start (and every pass) a job it left `running` ends `cancelled` when a cancel asked for it; is
+queued again, once, when no ledger entry was written (its published segments withdrawn; it
+renders again from the start with the same seeds, so the same bytes, within its queue time:
+review #155, Q9; `jobs/<id>/restarted` marks the one restart); and fails `internal_error`
+otherwise. A job it had claimed but not started is queued again, or
 ends `cancelled` when a cancel asked for it, or `queue_timeout` once its queue time is up.
 
 **Stopping.** A stop (SIGTERM, `systemctl stop`) is honoured between jobs, while a job waits
