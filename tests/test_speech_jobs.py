@@ -76,6 +76,7 @@ from cole_voice_lab.speech.runner import (
     release_code_check,
 )
 from cole_voice_lab.speech.segments import job_seed, segment_seed
+from cole_voice_lab.speech.spoken_text import SPOKEN_TEXT_RULE
 from cole_voice_lab.speech.store import (
     TEXT_KEY_NAME,
     Job,
@@ -196,6 +197,25 @@ def test_a_caller_is_held_to_its_limits_and_the_queue_to_its_size(tmp_path: Path
 THREE = "The first sentence is here. A second one follows it! And is there a third?"
 
 
+def test_the_model_reads_the_speakable_text_and_the_ranges_keep_the_written_one(lab: Lab) -> None:
+    """Review Q3: each segment is cut from the text as written ("Dr." ends no sentence), then
+    made speakable (``spoken_text``) for the model; its range still points into the request."""
+    text = "Please ask Dr. Smith for $5 by 3:30 p.m. today. Then thank him."
+    job = submit(lab, text)
+    backend = FakeBackend()
+    assert runner(lab, backend).run_pending().outcomes == {job.record.job_id: "succeeded"}
+    assert [spoken_text for spoken_text, _ in backend.calls] == [
+        "Please ask Doctor Smith for five dollars by three thirty P M today.",
+        "Then thank him.",
+    ]
+    ended = store_for(lab).load(job.record.job_id)
+    assert ended is not None
+    assert [text[s.text_start : s.text_end] for s in ended.state.segments] == [
+        "Please ask Dr. Smith for $5 by 3:30 p.m. today.",
+        "Then thank him.",
+    ]
+
+
 def test_a_job_renders_sentence_by_sentence_and_joins_them(lab: Lab) -> None:
     hook = f"{lab.config.callers[0].webhook_urls[0]}/turn-7"
     job = submit(lab, THREE, callback_url=hook, client_ref="turn-7")
@@ -254,7 +274,11 @@ def test_a_job_renders_sentence_by_sentence_and_joins_them(lab: Lab) -> None:
     assert ledger.fingerprint is not None and ledger.fingerprint.settings.nfe_steps == 32
     assert ledger.model_family == "f5-tts" == ledger.fingerprint.model_family
     settings = canonical_sha256(ledger.fingerprint.settings)
-    assert ledger.seed == job_seed(job.record.text_hmac_sha256, release_digest, settings)
+    # The rule that made the text speakable is in the fingerprint and the seed (review Q3).
+    assert ledger.fingerprint.text_rule == SPOKEN_TEXT_RULE
+    assert ledger.seed == job_seed(
+        job.record.text_hmac_sha256, release_digest, settings, SPOKEN_TEXT_RULE
+    )
     assert [seed for _, seed in backend.calls] == [
         segment_seed(ledger.seed, index) for index in (1, 2, 3)
     ]

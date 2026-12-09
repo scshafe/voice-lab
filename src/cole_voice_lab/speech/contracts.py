@@ -17,9 +17,17 @@ from __future__ import annotations
 
 import re
 from datetime import datetime
-from typing import Annotated, Final, Literal
+from typing import Annotated, Any, Final, Literal
 
-from pydantic import AfterValidator, BaseModel, Field, StringConstraints, model_validator
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    Field,
+    SerializerFunctionWrapHandler,
+    StringConstraints,
+    model_serializer,
+    model_validator,
+)
 
 from ..models import (
     F5_FAMILY,
@@ -380,7 +388,10 @@ class RenderFingerprint(ContractModel):
 
     ``native_sample_rate_hz`` is the rate the model renders at; the backend delivers
     ``API_SAMPLE_RATE_HZ`` whatever it is. ``seeded`` says whether the family honours a seed
-    (a family that does not cannot promise byte-identical reruns).
+    (a family that does not cannot promise byte-identical reruns). ``text_rule`` names the rule
+    that made the text speakable (``spoken_text.SPOKEN_TEXT_RULE``); a render before the rule
+    existed has none, and its record keeps its exact bytes because an absent rule is not
+    serialized.
     """
 
     model_family: StableId
@@ -392,6 +403,14 @@ class RenderFingerprint(ContractModel):
     seeded: bool
     settings: RenderSettings
     voice_lab_version: str = Field(min_length=1, max_length=64)
+    text_rule: str | None = Field(default=None, pattern=r"^[a-z0-9.-]+/v[0-9]+$", max_length=64)
+
+    @model_serializer(mode="wrap")
+    def _omit_absent_text_rule(self, handler: SerializerFunctionWrapHandler) -> Any:
+        data = handler(self)
+        if isinstance(data, dict) and data.get("text_rule") is None:
+            data.pop("text_rule", None)
+        return data
 
     @model_validator(mode="after")
     def _one_family(self) -> RenderFingerprint:

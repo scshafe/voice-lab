@@ -30,6 +30,13 @@ _SENTENCE_END: Final = re.compile(
     rf"(?<={_TERMINAL})\s+|(?<={_TERMINAL}{_CLOSER})\s+|(?<={_TERMINAL}{_CLOSER}{_CLOSER})\s+|\n+"
 )
 _SOFT_BREAK: Final = re.compile(r"[,;:，；：]\s")
+#: Abbreviations a full stop never ends a sentence after ("Talk to Dr. Smith").
+_NEVER_ENDS: Final = frozenset(
+    {"dr.", "mr.", "mrs.", "ms.", "prof.", "sr.", "jr.", "st.", "vs.", "e.g.", "i.e.", "cf."}
+)
+#: Ones that end a sentence unless a lowercase word or a number follows ("etc. and", "No. 5").
+_ENDS_BEFORE_CAPITAL: Final = frozenset({"etc.", "a.m.", "p.m.", "no.", "approx."})
+_INITIAL: Final = re.compile(r"^[A-Z]\.$")
 _SEED_MASK: Final = 0x7FFFFFFF
 
 
@@ -69,10 +76,30 @@ class _Span:
         return Segment(self.text, self.origins[0], self.origins[-1] + 1)
 
 
+def _ends_sentence(text: str, match: re.Match[str]) -> bool:
+    """Whether the break ``match`` found is a sentence's end: a line break always is; a full
+    stop after an abbreviation or an initial is not (``_NEVER_ENDS``, ``_INITIAL``), nor after
+    one of ``_ENDS_BEFORE_CAPITAL`` when a lowercase word or a digit follows."""
+    if "\n" in match[0]:
+        return True
+    words = text[: match.start()].split()
+    token = words[-1].lstrip("(\"'“‘[") if words else ""
+    if token.lower() in _NEVER_ENDS or _INITIAL.match(token):
+        return False
+    following = text[match.end() : match.end() + 1]
+    return not (
+        token.lower() in _ENDS_BEFORE_CAPITAL and (following.islower() or following.isdigit())
+    )
+
+
 def _sentences(text: str) -> list[_Span]:
     spans: list[_Span] = []
     begin = 0
-    bounds = [(match.start(), match.end()) for match in _SENTENCE_END.finditer(text)]
+    bounds = [
+        (match.start(), match.end())
+        for match in _SENTENCE_END.finditer(text)
+        if _ends_sentence(text, match)
+    ]
     for stop, after in [*bounds, (len(text), len(text))]:
         part = _Span(text[begin:stop], tuple(range(begin, stop))).strip()
         if part.text:
@@ -104,7 +131,9 @@ def split_segments(text: str, *, max_bytes: int) -> list[Segment]:
     range of ``text`` it speaks (``Segment``).
 
     Sentences end after ``.``, ``!``, ``?``, ``…`` (and their CJK forms) followed by white
-    space, and at line breaks. A fragment under ``MIN_SEGMENT_CHARACTERS`` joins the next
+    space, and at line breaks, but not after an abbreviation or an initial ("Dr. Smith",
+    "J. R. R.", "e.g. this"; "etc." and "No." only before a capital, ``_ends_sentence``).
+    A fragment under ``MIN_SEGMENT_CHARACTERS`` joins the next
     sentence, with one space between them; a sentence longer than ``max_bytes`` UTF-8 bytes
     is cut at its last comma, semicolon or colon within the limit, else at its last space,
     else hard. The ranges follow one another; only white space lies between them.
@@ -135,11 +164,20 @@ def _seed(material: str) -> int:
     return int(hashlib.sha256(material.encode("utf-8")).hexdigest()[:8], 16) & _SEED_MASK
 
 
-def job_seed(text_digest: str, release_sha256: str, settings_sha256: str) -> int:
-    """The job's seed: the same text (its keyed digest), release and render settings (the
-    canonical digest of the family's ``RenderSettings``: F5-TTS's flow steps) always give the
-    same one."""
-    return _seed(f"cole-voice-lab.speech-seed/v2:{text_digest}:{release_sha256}:{settings_sha256}")
+def job_seed(
+    text_digest: str, release_sha256: str, settings_sha256: str, text_rule: str | None = None
+) -> int:
+    """The job's seed: the same text (its keyed digest), release, render settings (the
+    canonical digest of the family's ``RenderSettings``: F5-TTS's flow steps) and text rule
+    (``spoken_text.SPOKEN_TEXT_RULE``) always give the same one. Without a text rule it is the
+    seed renders had before the rule existed."""
+    if text_rule is None:
+        return _seed(
+            f"cole-voice-lab.speech-seed/v2:{text_digest}:{release_sha256}:{settings_sha256}"
+        )
+    return _seed(
+        f"voice-lab.speech-seed/v3:{text_digest}:{release_sha256}:{settings_sha256}:{text_rule}"
+    )
 
 
 def segment_seed(seed: int, index: int) -> int:

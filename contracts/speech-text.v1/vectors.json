@@ -1,0 +1,178 @@
+{
+  "rule": "voice-lab.spoken-text/v1",
+  "vectors": [
+    {
+      "name": "abbreviation",
+      "text": "Please talk to Dr. Smith about the plan. Then call Mr. Jones.",
+      "max_bytes": 500,
+      "segments": [
+        {
+          "text": "Please talk to Dr. Smith about the plan.",
+          "start": 0,
+          "end": 40,
+          "spoken": "Please talk to Doctor Smith about the plan."
+        },
+        {
+          "text": "Then call Mr. Jones.",
+          "start": 41,
+          "end": 61,
+          "spoken": "Then call Mister Jones."
+        }
+      ]
+    },
+    {
+      "name": "initials",
+      "text": "We read J. R. R. Tolkien last year. It was long.",
+      "max_bytes": 500,
+      "segments": [
+        {
+          "text": "We read J. R. R. Tolkien last year.",
+          "start": 0,
+          "end": 35,
+          "spoken": "We read J. R. R. Tolkien last year."
+        },
+        {
+          "text": "It was long.",
+          "start": 36,
+          "end": 48,
+          "spoken": "It was long."
+        }
+      ]
+    },
+    {
+      "name": "latin",
+      "text": "Bring fruit, e.g. apples, i.e. food, etc. Then rest a little.",
+      "max_bytes": 500,
+      "segments": [
+        {
+          "text": "Bring fruit, e.g. apples, i.e. food, etc.",
+          "start": 0,
+          "end": 41,
+          "spoken": "Bring fruit, for example apples, that is food, et cetera."
+        },
+        {
+          "text": "Then rest a little.",
+          "start": 42,
+          "end": 61,
+          "spoken": "Then rest a little."
+        }
+      ]
+    },
+    {
+      "name": "money",
+      "text": "It costs $1,234.56, about 12.5% more than £1.01 or €2.",
+      "max_bytes": 500,
+      "segments": [
+        {
+          "text": "It costs $1,234.56, about 12.5% more than £1.01 or €2.",
+          "start": 0,
+          "end": 54,
+          "spoken": "It costs one thousand two hundred thirty-four dollars and fifty-six cents, about twelve point five percent more than one pound and one penny or two euros."
+        }
+      ]
+    },
+    {
+      "name": "time-and-date",
+      "text": "Meet at 3:30 p.m. on 2026-12-08, not 3:05. Leave at 7 a.m. today.",
+      "max_bytes": 500,
+      "segments": [
+        {
+          "text": "Meet at 3:30 p.m. on 2026-12-08, not 3:05.",
+          "start": 0,
+          "end": 42,
+          "spoken": "Meet at three thirty P M on December eighth, twenty twenty-six, not three oh five."
+        },
+        {
+          "text": "Leave at 7 a.m. today.",
+          "start": 43,
+          "end": 65,
+          "spoken": "Leave at seven A M today."
+        }
+      ]
+    },
+    {
+      "name": "numbers",
+      "text": "In 1999 we had 4096 files, -3 errors and the 21st run of 3.14 seconds.",
+      "max_bytes": 500,
+      "segments": [
+        {
+          "text": "In 1999 we had 4096 files, -3 errors and the 21st run of 3.14 seconds.",
+          "start": 0,
+          "end": 70,
+          "spoken": "In nineteen ninety-nine we had four thousand ninety-six files, minus three errors and the twenty-first run of three point one four seconds."
+        }
+      ]
+    },
+    {
+      "name": "units",
+      "text": "It used 16 GB and 5 km, weighed 1 kg and ran at 20 °C.",
+      "max_bytes": 500,
+      "segments": [
+        {
+          "text": "It used 16 GB and 5 km, weighed 1 kg and ran at 20 °C.",
+          "start": 0,
+          "end": 54,
+          "spoken": "It used sixteen gigabytes and five kilometers, weighed one kilogram and ran at twenty degrees Celsius."
+        }
+      ]
+    },
+    {
+      "name": "markdown",
+      "text": "See **this** and [the docs](https://example.com/a/b) 🎉!\n- one item",
+      "max_bytes": 500,
+      "segments": [
+        {
+          "text": "See **this** and [the docs](https://example.com/a/b) 🎉! - one item",
+          "start": 0,
+          "end": 66,
+          "spoken": "See this and the docs! one item"
+        }
+      ]
+    },
+    {
+      "name": "contact",
+      "text": "Mail cole@example.org or visit https://www.example.com/x today.",
+      "max_bytes": 500,
+      "segments": [
+        {
+          "text": "Mail cole@example.org or visit https://www.example.com/x today.",
+          "start": 0,
+          "end": 63,
+          "spoken": "Mail cole at example dot org or visit example dot com today."
+        }
+      ]
+    },
+    {
+      "name": "symbols",
+      "text": "Ask for No. 5 vs. No. 6 & ~20 of #3 - or more, please.",
+      "max_bytes": 500,
+      "segments": [
+        {
+          "text": "Ask for No. 5 vs. No. 6 & ~20 of #3 - or more, please.",
+          "start": 0,
+          "end": 54,
+          "spoken": "Ask for number five versus number six and about twenty of number three, or more, please."
+        }
+      ]
+    },
+    {
+      "name": "long",
+      "text": "A long sentence, with several clauses; it is cut at a comma within the limit.",
+      "max_bytes": 40,
+      "segments": [
+        {
+          "text": "A long sentence, with several clauses;",
+          "start": 0,
+          "end": 38,
+          "spoken": "A long sentence, with several clauses;"
+        },
+        {
+          "text": "it is cut at a comma within the limit.",
+          "start": 39,
+          "end": 77,
+          "spoken": "it is cut at a comma within the limit."
+        }
+      ]
+    }
+  ]
+}

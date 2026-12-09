@@ -449,14 +449,21 @@ cache/                        the resident model's caches (MIOpen's kernel datab
 The ledger lives in the asset root (§9); the audio does not, so the vault never sees it.
 
 **Sentences and seeds.** The job runner splits the text into sentences (after `.`, `!`, `?`,
-`…` and their CJK forms followed by a space or the end, and at line breaks); a fragment under
+`…` and their CJK forms followed by a space or the end, and at line breaks, but not after an
+abbreviation or an initial: "Dr. Smith", "J. R. R.", "e.g."; "etc.", "a.m.", "p.m." and "No."
+end one only before a capital); a fragment under
 12 characters joins the next sentence, and a sentence too long for one pass of the release's
 model is split at its last comma, semicolon or colon within the limit, else at a space. Each
-segment keeps the range of the text it speaks (`text_start`, `text_end`, §6). The
+segment keeps the range of the text it speaks (`text_start`, `text_end`, §6). The model
+reads each segment made speakable by the rule `voice-lab.spoken-text/v1` (review #155, Q3;
+`speech/spoken_text.py`): Markdown marks, web and mail addresses, emoji, abbreviations,
+numbers, money, percentages, times, dates, years, ordinals, units and a few symbols become
+words, while the stored text and the ranges keep the caller's wording. Its test vectors are
+in `contracts/speech-text.v1/`. The
 limit is the family's (D-048): for F5-TTS upstream's limit from the reference clip, its text's
 bytes per second times 22 s less the clip's length. The job's seed is derived from the text's
-keyed digest, the release's digest and the digest of the render settings (for F5-TTS the flow
-steps); each sentence's seed from the job's seed and its index. Sentences render one after another, each
+keyed digest, the release's digest, the digest of the render settings (for F5-TTS the flow
+steps) and the text rule; each sentence's seed from the job's seed and its index. Sentences render one after another, each
 seeded just before it renders, never through F5-TTS's thread pool, so a rerun of the same
 text with the same release and steps is byte-identical, sentence by sentence.
 
@@ -630,7 +637,8 @@ render of the base voice), the model family (an entry written before
 D-050 also names a consent record's id and digest; none does now), the model and runtime
 fingerprint (the family, each loaded file's role and digest, the runtime
 identity, the device, the family's native sample rate, whether it is seeded, the family's
-render settings such as F5-TTS's flow steps, the voice-lab version), the job's seed, the number of sentences and each
+render settings such as F5-TTS's flow steps, the voice-lab version and, since review Q3, the
+text rule), the job's seed, the number of sentences and each
 published sentence's digest, the outcome, the joined output's digest, size and duration when
 there is one, and the queue, render and audio durations. The vault copies it as a
 record (a classification rule is added with it); nothing removes it.

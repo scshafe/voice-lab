@@ -150,7 +150,36 @@ def _old_split_long(sentence: str, limit: int) -> list[str]:
 def _old_split_sentences(text: str, *, max_bytes: int) -> list[str]:
     terminal, closer = "[.!?…。！？]", "[\"'”’)\\]]"
     end = rf"(?<={terminal})\s+|(?<={terminal}{closer})\s+|(?<={terminal}{closer}{closer})\s+|\n+"
-    sentences = [part.strip() for part in re.split(end, text) if part and part.strip()]
+    # Since review Q3, a break after an abbreviation or an initial is no sentence's end.
+    never = {
+        "dr.",
+        "mr.",
+        "mrs.",
+        "ms.",
+        "prof.",
+        "sr.",
+        "jr.",
+        "st.",
+        "vs.",
+        "e.g.",
+        "i.e.",
+        "cf.",
+    }
+    unless_lower = {"etc.", "a.m.", "p.m.", "no.", "approx."}
+    parts, begin = [], 0
+    for match in re.finditer(end, text):
+        before = text[begin : match.start()].split() or [""]
+        token, after = before[-1].lstrip("(\"'“‘["), text[match.end() : match.end() + 1]
+        if "\n" not in match[0] and (
+            token.lower() in never
+            or re.fullmatch(r"[A-Z]\.", token)
+            or (token.lower() in unless_lower and (after.islower() or after.isdigit()))
+        ):
+            continue
+        parts.append(text[begin : match.start()])
+        begin = match.end()
+    parts.append(text[begin:])
+    sentences = [part.strip() for part in parts if part and part.strip()]
     merged: list[str] = []
     carry = ""
     for sentence in sentences:
@@ -172,7 +201,8 @@ def _old_split_sentences(text: str, *, max_bytes: int) -> list[str]:
 
 
 _PIECES = (
-    "word", "ab", "No", "Yes", "x" * 30, "é" * 9, "こんにちは", "“stop", "3.14", "(aside",
+    "word", "ab", "No", "Yes", "Dr", "e.g", "J", "etc", "lower", "x" * 30, "é" * 9,
+    "こんにちは", "“stop", "3.14", "(aside",
     ".", ". ", "! ", "? ", "… ", "。", "！", ",", ", ", "; ", ": ", "，", "”", "’", ")", "]",
     " ", "  ", "\n", "\n\n", " \n ", "\t",
 )  # fmt: skip
@@ -230,3 +260,39 @@ def test_segments_are_joined_in_order(tmp_path: Path) -> None:
     write_tone(stereo, channels=2)
     with pytest.raises(ValueError, match="not 24 kHz mono"):
         join_wavs([stereo], tmp_path / "bad.wav")
+
+
+def test_abbreviations_and_initials_end_no_sentence() -> None:
+    def split(text: str) -> list[str]:
+        return split_sentences(text, max_bytes=500)
+
+    assert split("Please talk to Dr. Smith about it. Then call Mr. Jones.") == [
+        "Please talk to Dr. Smith about it.",
+        "Then call Mr. Jones.",
+    ]
+    assert split("We read J. R. R. Tolkien last year. It was long.") == [
+        "We read J. R. R. Tolkien last year.",
+        "It was long.",
+    ]
+    assert split("Bring fruit, e.g. apples and pears. Thanks a lot.") == [
+        "Bring fruit, e.g. apples and pears.",
+        "Thanks a lot.",
+    ]
+    # "etc." and "No." end a sentence only before a capital.
+    assert split("We have pears, etc. and more fruit here. OK then, good.") == [
+        "We have pears, etc. and more fruit here.",
+        "OK then, good.",
+    ]
+    assert split("The list ends with etc. Then a new one starts.") == [
+        "The list ends with etc.",
+        "Then a new one starts.",
+    ]
+    assert split("Ask for No. 5 at the desk. Then wait there.") == [
+        "Ask for No. 5 at the desk.",
+        "Then wait there.",
+    ]
+    # A line break always ends one.
+    assert split("Please talk to Dr.\nSmith is out of the office today.") == [
+        "Please talk to Dr.",
+        "Smith is out of the office today.",
+    ]
