@@ -63,6 +63,10 @@ def _verify_bench(tmp_path: Path) -> Path:
     entry = scripts / "verify"
     entry.write_bytes((REPOSITORY / "scripts/verify").read_bytes())
     entry.chmod(0o700)
+    # The real time bound around each pytest step (review Q5b): the stubs finish at once.
+    bounded = scripts / "bounded-step"
+    bounded.write_bytes((REPOSITORY / "scripts/bounded-step").read_bytes())
+    bounded.chmod(0o700)
     binaries = tmp_path / ".venv/bin"
     binaries.mkdir(parents=True)
     for command in (binaries / "ruff", binaries / "mypy", scripts / "verify-native-recording"):

@@ -1,0 +1,39 @@
+#!/bin/sh
+# bounded-step LIMIT LABEL COMMAND...: run one verify step under a hard time bound (review #155,
+# Q5b). The desktop suite once hung for 2.7 days with nothing to stop it, holding the
+# one-at-a-time verify slot; pytest's faulthandler_timeout only dumps tracebacks and lets the
+# test go on.
+#
+# LIMIT is a `timeout` duration (25m, 90s). Past it the step's whole process group (pytest and
+# its xdist workers) gets SIGABRT: faulthandler, which pytest enables in every process, prints
+# each thread's traceback, so the step fails with the evidence of where it hung. Anything still
+# alive 60 s later is killed. The step's own exit status passes through otherwise.
+#
+# Without GNU timeout (`timeout`, or Homebrew's `gtimeout` on macOS) the step runs unbounded,
+# and says so.
+set -u
+if [ $# -lt 3 ]; then
+    echo "usage: $0 LIMIT LABEL COMMAND..." >&2
+    exit 64
+fi
+limit=$1
+label=$2
+shift 2
+if command -v timeout >/dev/null 2>&1; then
+    bound=timeout
+elif command -v gtimeout >/dev/null 2>&1; then
+    bound=gtimeout
+else
+    echo "verify: no timeout command; $label runs unbounded" >&2
+    exec "$@"
+fi
+status=0
+"$bound" --signal=ABRT --kill-after=60 "$limit" "$@" || status=$?
+case $status in
+    124 | 137)
+        echo "verify: $label did not finish within $limit and was stopped; the tracebacks" \
+            "above (faulthandler) show where each process was" >&2
+        exit 124
+        ;;
+esac
+exit "$status"
