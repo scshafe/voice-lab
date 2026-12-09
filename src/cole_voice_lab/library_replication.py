@@ -2137,6 +2137,13 @@ def library_sources() -> tuple[ReplicationSource, ...]:
             (ScanRoot("provenance/host-transfers"),),
             private=False,
         ),
+        # The journey's human judgements, copied in from its state directory before each push
+        # (journey_state_records, review #155 Q2): private, replaced in place as they change.
+        RecordTreeSource(
+            "journey-state",
+            frozenset({"journey-state"}),
+            (ScanRoot("provenance/journey-state"),),
+        ),
         # The voice releases, the render ledger and the model comparisons (D-045, D-046,
         # D-049): write-once records.
         RecordTreeSource(

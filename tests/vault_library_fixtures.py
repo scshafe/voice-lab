@@ -142,6 +142,7 @@ def add_records(layout: AssetLayout, *, loose: bool = True) -> None:
     write_file(root, "provenance/headphone-reviews/review-1.json", b'{"review":1}\n')
     write_file(root, "provenance/headphone-reviews/empty.json", b"")
     write_file(root, "provenance/transfer-approvals/approval-1.json", b'{"approval":1}\n')
+    write_file(root, "provenance/journey-state/goals-state.json", b'{"goals":[]}\n')
     for relative in (
         "derived/datasets/pilot-1/manifest.json",
         "derived/transfer-plans/plan-1/manifest.json",

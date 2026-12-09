@@ -862,6 +862,16 @@ _RULES: Final = (
         mode=0o400,
     ),
     _rule(
+        "journey-state",
+        "provenance/journey-state/{corpus-browser-state|referee-state|goals-state}.json",
+        "records",
+        owner="journey_state_records (voice-lab vault journey-state, the copier's first step)",
+        reason="the journey's human judgements (memo verdicts, referee verdicts, goals), "
+        "copied from its state directory, which no snapshot or vault reaches; they cannot be "
+        "computed again",
+        example="provenance/journey-state/goals-state.json",
+    ),
+    _rule(
         "fine-tune-job-records",
         "provenance/finetune-jobs/{requests|terminal}/{id}.json",
         "records",

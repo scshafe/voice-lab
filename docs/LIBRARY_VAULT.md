@@ -148,7 +148,7 @@ Keychain item and the sheet are lost, what is in the vault is lost.**
 
 ## What is copied, and what stays on the Mac
 
-`library_classification.py` holds the one table that decides, as data: 78 ordered rules, each
+`library_classification.py` holds the one table that decides, as data: 79 ordered rules, each
 with a pattern, a disposition, the owner that writes those files, a reason and an example the
 rule must classify. The first matching rule wins, and a rule may shadow a later one only where
 it says so. A path no rule covers refuses the whole pass with `STORAGE.PROTOCOL` naming the
@@ -159,7 +159,7 @@ Six copied classes:
 
 | Class | What it holds |
 | --- | --- |
-| `records` | take heads, seals and reservations, the take-store head, operations, cursors and analysis heads; groups; edits (native, desktop and legacy); analysis jobs; packages and package origin; capture sessions and continuity; consents and their history (retired records, kept and copied as history, D-050); the diagnostic root; pilot gates; headphone reviews; transfer approvals; fine-tune job requests and terminals; transfer plans |
+| `records` | take heads, seals and reservations, the take-store head, operations, cursors and analysis heads; groups; edits (native, desktop and legacy); analysis jobs; packages and package origin; capture sessions and continuity; consents and their history (retired records, kept and copied as history, D-050); the diagnostic root; pilot gates; headphone reviews; transfer approvals; fine-tune job requests and terminals; transfer plans; the journey's judgements (memo verdicts, referee verdicts and goals, `provenance/journey-state/`: on the PC each copier's first step copies them there from the journey's state directory, `voice-lab vault journey-state`) |
 | `prompt-database` | the corpus database (one logical entry, taken through SQLite's online backup) and `provenance/corpus/snapshots/**` |
 | `recordings` | native sealed originals, capture sessions once READY, rejected takes, `raw/**` and `references/**` |
 | `derived-edits` | rendered edits under `derived/recording-edits/**` |
@@ -340,6 +340,12 @@ new approval and binding, retaining the old namespace and a private recovery cre
 Trusted original Mac-only vault records, if separately available, require their own
 reviewed recovery procedure; there is no automatic state/ledger recovery helper.
 See [RUNBOOK.md](RUNBOOK.md#9-library-vault).
+
+**The journey's judgements.** They live outside the asset root, in the journey's state
+directory (`/data/voice-lab/state/journey` on the PC), so a restore brings back the copies the
+last push carried, under `provenance/journey-state/` (`journey_state_records`). Put them back
+before the API starts, as `voice-lab`: `install -m 0600 <restored root>/provenance/journey-state/*.json
+/data/voice-lab/state/journey/`.
 
 ## The vault server
 

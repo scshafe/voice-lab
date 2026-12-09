@@ -25,6 +25,10 @@
 # records and scratch); the memos drop is only read (ProtectSystem=strict), through the
 # voice-lab group the drop grants.
 #
+# First (ExecStartPre=) the journey's verdicts and goals are copied into the library's
+# provenance/journey-state/ (src/cole_voice_lab/journey_state_records.py), as the laptop's
+# copier does, so this push seals them as records too (review #155, Q2).
+#
 # A failure starts voice-lab-alert.service (OnFailure=), which records it where the owner
 # sees it (GET /api/v1/status, the desktop app's Status; review #155, Q2); a success removes
 # that record (ExecStartPost=). The alerts directory is optional here (ReadWritePaths=-…): a
@@ -42,6 +46,7 @@ Group=voice-lab
 UMask=0077
 ImportCredential=private.cole.voice-lab.vault.*
 ImportCredential=private.cole.voice-lab.vault-destination.air.*
+ExecStartPre=/opt/voice-lab/current/bin/voice-lab vault journey-state --asset-root /data/voice-lab/lab --state-dir /data/voice-lab/state/journey
 ExecStart=/opt/voice-lab/current/bin/voice-lab vault push --asset-root /data/voice-lab/lab --destination air --memos-root /data/voice-lab/memos/phone --if-older-than 7d --skip-unreachable
 ExecStart=/opt/voice-lab/current/bin/voice-lab vault verify --asset-root /data/voice-lab/lab --destination air --if-unverified --skip-unreachable
 ExecStartPost=/opt/voice-lab/current/bin/voice-lab alerts clear --alerts-dir /data/voice-lab/state/alerts --unit voice-lab-vault-air.service
