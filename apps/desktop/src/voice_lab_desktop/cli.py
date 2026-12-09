@@ -500,8 +500,12 @@ def run(config: Config, fixed_port: bool = False, start_screen: str | None = Non
     app.aboutToQuit.connect(model.shutdown)
     quit_guard = QuitGuard(model)  # Quit asks about an unsaved trim edit too
     app.installEventFilter(quit_guard)
+    from .excepthook import install_exception_hook
+
+    uninstall_hook = install_exception_hook(model.report_unexpected)
     model.start()
     code = int(app.exec())
+    uninstall_hook()
     app.removeEventFilter(quit_guard)
     teardown(engine, model.shutdown)
     return code

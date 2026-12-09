@@ -353,7 +353,7 @@ line below, with the client's message and, for a notice, **Dismiss**.
 
 The badge's line reads the corpus client's `SyncStatus`:
 
-- `Uploads off until S-1 passes (corpus_sync) · N takes here` while sending is held
+- `Uploads are off (corpus_sync in config.toml) · N takes here` while sending is held
   (`corpus_sync = false`, the default). This is a statement, not an error.
 - `Offline · N queued · M sent · last synced HH:MM`.
 - `Uploads need your OK · N queued` when a pass (with `corpus_sync` on) found no home-host

@@ -5,7 +5,7 @@ One line, always there (it never moves the layout). Its sync half says, in order
 - take directories here that cannot be read (``damaged``), and recordings an earlier run left
   that could not be saved (``unsaved_recordings``): kept on disk, never sent;
 - a lost sign-in;
-- sending held until spike S-1 passes (``corpus_sync`` off): a plain statement, not an error
+- sending held (``corpus_sync`` off in ``config.toml``): a plain statement, not an error
   (with "Offline" before it when the PC did not answer either);
 - offline, with what is queued and when the PC last answered;
 - uploads waiting for the home-host approval (none stands for this server, D-021): "Uploads
@@ -38,7 +38,7 @@ from ..corpus.status import SyncStatus
 
 type Tone = Literal["neutral", "info", "ok", "warn", "danger"]
 
-HELD: Final = "Uploads off until S-1 passes (corpus_sync)"
+HELD: Final = "Uploads are off (corpus_sync in config.toml)"
 NEEDS_APPROVAL: Final = "Uploads need your OK"
 #: The actions a line offers beside it: Approve uploads to my PC (``approval.py``; the
 #: approval dialog says the rest), and Sync now (a pass now).
@@ -168,7 +168,7 @@ def catalog_line(status: SyncStatus) -> Line:
 def switch_line(status: SyncStatus) -> str:
     if status.switch_pending and status.pc_catalog is not None:
         version = status.pc_catalog.catalog_version
-        return f"Version {version} is active on the PC: it switches at the next session"
+        return f"Version {version} is active on the PC: Switch now to record against it"
     if status.pinned_catalog is None:
         return "Recording starts once the PC has answered"
     if status.pc_catalog_unavailable:
