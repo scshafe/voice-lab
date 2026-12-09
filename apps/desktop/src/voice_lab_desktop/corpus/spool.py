@@ -305,11 +305,14 @@ class CorpusSpool:
         clock: Callable[[], datetime] = utc_now,
         client: TakeClient | None = None,
         capture_host: str | None = None,
+        prune_packages: Callable[[], bool] = lambda: False,
     ) -> None:
         self.root = Path(root)
         self.clock = clock
         self.client = client or default_client()
         self.capture_host = capture_host or default_capture_host()
+        #: ``prune_uploaded_packages`` (read at each acceptance, so Settings holds at once).
+        self.prune_packages = prune_packages
         self._lock = threading.RLock()
         self._takes: dict[str, SpooledTake] = {}
         self._snapshot: tuple[SpooledTake, ...] = ()
@@ -992,6 +995,41 @@ class CorpusSpool:
                     sync, upload="accepted", receipt=receipt, outbox=sync.outbox[1:], **changes
                 ),
             )
+        if self.prune_packages():
+            self.prune_package(take_id)
+
+    def prune_package(self, take_id: str) -> int:
+        """Remove the upload package of a take the PC accepted (review #155, Q5): nothing reads
+        it once the upload is accepted, and it is a second copy of the take's audio. The take's
+        own ``original.wav`` and records stay. Returns the bytes removed (0 when there was no
+        package, or the take is not accepted, which keeps it).
+        """
+        with self._lock:
+            try:
+                take = self.take(take_id)
+            except SpoolError:
+                return 0
+            if take.remote or take.sync.upload != "accepted":
+                return 0
+            package = take.package
+            if not package.is_dir() or package.is_symlink():
+                return 0
+            size = sum(path.stat().st_size for path in package.rglob("*") if path.is_file())
+            shutil.rmtree(package)
+            fsync_directory(package.parent)
+            return size
+
+    def prune_accepted_packages(self) -> tuple[int, int]:
+        """``prune_package`` for every accepted take still holding its package; returns how
+        many packages and bytes were removed."""
+        count = removed = 0
+        for take in self.takes():
+            if take.remote or take.sync.upload != "accepted":
+                continue
+            freed = self.prune_package(take.take_id)
+            if freed:
+                count, removed = count + 1, removed + freed
+        return count, removed
 
     def upload_refused(self, take_id: str, *, code: str, message: str) -> None:
         """The PC refused the take: nothing more of it is sent; noticed."""
