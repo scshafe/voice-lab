@@ -447,16 +447,26 @@ def test_the_runner_rechecks_the_release(tmp_path: Path, damage: str) -> None:
     assert backend.calls == [] and not ledger_path(lab.layout, job.record.job_id).exists()
 
 
-def test_a_stale_job_times_out_and_an_orphan_fails(
+def test_a_stale_job_times_out_and_an_orphan_runs_again_once(
     lab: Lab, capsys: pytest.CaptureFixture[str]
 ) -> None:
     stale = submit(lab)
     report = runner(lab, at=NOW + timedelta(minutes=11)).run_pending()
     assert report.outcomes == {stale.record.job_id: "failed"}
-    orphan = submit(lab, "Orphan.")
     store = store_for(lab)
+    # A runner stopped while it rendered (a reboot): the job is queued again, once, and this
+    # pass renders it from the start (review #155, Q9).
+    restarted = submit(lab, "Restarted once.")
+    store.claim(restarted.record.job_id, "runner")
+    store.mark_running(restarted, now=NOW, segment_count=1)
+    report = runner(lab).run_pending()
+    assert report.outcomes == {restarted.record.job_id: "succeeded"}
+    assert "queued again, once" in capsys.readouterr().err
+    # Stopped again after its one restart: it fails, as every stopped job did before.
+    orphan = submit(lab, "Orphan.")
     store.claim(orphan.record.job_id, "runner")
     store.mark_running(orphan, now=NOW, segment_count=1)
+    (store.job_directory(orphan.record.job_id) / "restarted").touch()
     report = runner(lab).run_pending()
     ended = store.load(orphan.record.job_id)
     assert report.outcomes == {orphan.record.job_id: "failed"}
@@ -1280,8 +1290,7 @@ def test_an_idempotency_entry_without_a_key_id_is_compared_as_before(lab: Lab) -
 # -- third review: a stopped runner withdraws unledgered audio; stop between sentences ----------
 
 
-def test_a_job_left_running_without_a_ledger_entry_is_withdrawn_at_recovery(lab: Lab) -> None:
-    job = submit(lab, THREE)
+def _killed_mid_render(lab: Lab, job: Job) -> SpeechStore:
     killed = runner(lab)
 
     def killed_mid_render(index: int) -> None:
@@ -1295,6 +1304,27 @@ def test_a_job_left_running_without_a_ledger_entry_is_withdrawn_at_recovery(lab:
     left = store.load(job.record.job_id)
     assert left is not None and left.state.state == "running" and len(left.state.segments) == 2
     assert store.segment_path(job.record.job_id, 1).exists()  # served during the render
+    return store
+
+
+def test_a_job_left_running_without_a_ledger_entry_runs_again_once(lab: Lab) -> None:
+    """Review #155, Q9: its sentences are withdrawn and it renders again from the start, with
+    the same seeds, so the same bytes."""
+    job = submit(lab, THREE)
+    store = _killed_mid_render(lab, job)
+    first = store.segment_path(job.record.job_id, 1).read_bytes()
+    report = runner(lab).run_pending(sweep=False)
+    ended = store.load(job.record.job_id)
+    assert report.outcomes == {job.record.job_id: "succeeded"}
+    assert ended is not None and [segment.index for segment in ended.state.segments] == [1, 2, 3]
+    assert store.segment_path(job.record.job_id, 1).read_bytes() == first
+    assert (store.job_directory(job.record.job_id) / "restarted").exists()
+
+
+def test_a_job_left_running_twice_without_a_ledger_entry_is_withdrawn(lab: Lab) -> None:
+    job = submit(lab, THREE)
+    store = _killed_mid_render(lab, job)
+    (store.job_directory(job.record.job_id) / "restarted").touch()  # its one restart is spent
     report = runner(lab).run_pending(sweep=False)
     ended = store.load(job.record.job_id)
     assert report.outcomes == {job.record.job_id: "failed"}
@@ -1626,3 +1656,29 @@ def test_stale_markers_are_cleared(lab: Lab) -> None:
     os.utime(orphan, (old, old))
     assert list(store.unfinished(now=NOW)) == []
     assert not orphan.exists()
+
+
+def test_a_failed_job_does_not_hold_its_idempotency_key(lab: Lab) -> None:
+    """Review #155, Q9: the same request with the same key after a failure is a retry."""
+    store = store_for(lab)
+    caller = lab.config.callers[0]
+    request = SpeechRequest(text="Retry me, please.", idempotency_key="turn-9")
+    first, created = store.submit(caller, request, now=NOW)
+    assert created
+    # Still queued or done: the key answers with the same job.
+    assert store.submit(caller, request, now=NOW) == (first, False)
+    runner(lab, at=NOW + timedelta(minutes=11)).run_pending()  # it times out in the queue
+    failed = store.load(first.record.job_id)
+    assert failed is not None and failed.state.state == "failed"
+    retried, created = store.submit(caller, request, now=NOW + timedelta(minutes=12))
+    assert created and retried.record.job_id != first.record.job_id
+    # The new job holds the key now, and another request under it is still a conflict.
+    assert store.submit(caller, request, now=NOW + timedelta(minutes=12)) == (retried, False)
+    refused(
+        "idempotency_conflict",
+        lambda: store.submit(
+            caller,
+            SpeechRequest(text="Something else.", idempotency_key="turn-9"),
+            now=NOW + timedelta(minutes=12),
+        ),
+    )

@@ -433,12 +433,17 @@ class SpeechRunner:
                     self.log(f"{job_id}: could not be queued again: {type(error).__name__}")
 
     def _end_unfinished(self, job: Job) -> Job:
-        """End a job a stopped runner left ``running``: ``cancelled`` when a cancel asked for
-        it, else ``failed internal_error``. Without its ledger entry (the runner stopped before
-        writing it) its published sentences are withdrawn first: nothing is served without
-        one."""
+        """A job a stopped runner left ``running``: ``cancelled`` when a cancel asked for it;
+        else queued again, once (``store.restart``, review #155 Q9), when its render had not
+        reached its ledger entry; else ``failed internal_error``. Without its ledger entry its
+        published sentences are withdrawn first: nothing is served without one."""
         job_id = job.record.job_id
-        if not ledger_path(self.layout, job_id).exists():
+        ledgered = ledger_path(self.layout, job_id).exists()
+        if not self.store.cancel_requested(job_id) and not ledgered and self.store.restart(job):
+            self.log(f"{job_id}: the job runner stopped while it rendered; queued again, once")
+            loaded = self.store.load(job_id)
+            return job if loaded is None else loaded
+        if not ledgered:
             job = self.store.withdraw_audio(job)
         if self.store.cancel_requested(job_id):
             self.log(f"{job_id}: the job runner stopped while it rendered; cancelled")
