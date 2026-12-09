@@ -17,6 +17,8 @@ file; nothing secret ever goes in it (tokens live in the OS keychain).
     prompted_uploads = false # send prompted sessions; only once spike S-1 passed (D-042)
     corpus_sync = false      # send corpus takes, decisions and trims to the PC; only once
                              # spike S-1 passed (D-042, D-052)
+    prune_uploaded_packages = false  # remove a take's upload package once the PC has
+                             # accepted it: the take's own audio stays (review #155, Q5)
     prompts_mode = "studio"  # Record → Prompts: the prompt studio (corpus-first, D-051),
                              # or "sessions" for phase 4c's session flow (D-042)
 
@@ -56,6 +58,7 @@ KEYS: Final = (
     "catalog_file",
     "prompted_uploads",
     "corpus_sync",
+    "prune_uploaded_packages",
     "prompts_mode",
 )
 #: What Record → Prompts shows: the prompt studio (D-051, RECORDING-V1.md step 6), or the
@@ -66,6 +69,7 @@ _KINDS: Final[dict[str, type]] = {
     "distance_cm": int,
     "prompted_uploads": bool,
     "corpus_sync": bool,
+    "prune_uploaded_packages": bool,
 }
 ENV: Final = {
     "server_url": "VOICE_LAB_DESKTOP_SERVER",
@@ -120,6 +124,12 @@ class Config:
     #: The corpus client sends takes, decisions and trims to the PC only when this is on:
     #: after spike S-1 passed on this platform (D-042's reason; ``corpus/``, D-052).
     corpus_sync: bool = False
+    #: Once the PC has accepted a take, its upload package (``package/``, a second copy of its
+    #: audio with the manifest the PC received) is removed; the take's own ``original.wav``
+    #: stays, for playback and review. Off by default: a removed package cannot be sent again
+    #: as it was (a rebuilt one is another package), so this is the owner's choice (review
+    #: #155, Q5; non-destructive by default).
+    prune_uploaded_packages: bool = False
     #: Record → Prompts: ``studio`` (the prompt studio) or ``sessions`` (phase 4c's flow).
     prompts_mode: str = "studio"
     data_dir: Path = field(default_factory=default_data_dir)
@@ -150,6 +160,10 @@ class Config:
             raise ConfigError(f"prompted_uploads must be true or false: {self.prompted_uploads!r}")
         if not isinstance(self.corpus_sync, bool):
             raise ConfigError(f"corpus_sync must be true or false: {self.corpus_sync!r}")
+        if not isinstance(self.prune_uploaded_packages, bool):
+            raise ConfigError(
+                f"prune_uploaded_packages must be true or false: {self.prune_uploaded_packages!r}"
+            )
         if self.prompts_mode not in PROMPTS_MODES:
             raise ConfigError(f"prompts_mode must be 'studio' or 'sessions': {self.prompts_mode!r}")
         return replace(self, server_url=server, issuer=issuer, data_dir=Path(self.data_dir))

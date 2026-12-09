@@ -65,6 +65,7 @@ from cole_voice_lab.corpus_take_store import TakeDecisionName
 from cole_voice_lab.corpus_takes import (
     TAKE_ID_PATTERN,
     TakeClient,
+    ValidatedTake,
     build_take_package,
     take_id_for,
     validate_take_package,
@@ -305,11 +306,14 @@ class CorpusSpool:
         clock: Callable[[], datetime] = utc_now,
         client: TakeClient | None = None,
         capture_host: str | None = None,
+        prune_packages: Callable[[], bool] = lambda: False,
     ) -> None:
         self.root = Path(root)
         self.clock = clock
         self.client = client or default_client()
         self.capture_host = capture_host or default_capture_host()
+        #: ``prune_uploaded_packages`` (read at each acceptance, so Settings holds at once).
+        self.prune_packages = prune_packages
         self._lock = threading.RLock()
         self._takes: dict[str, SpooledTake] = {}
         self._snapshot: tuple[SpooledTake, ...] = ()
@@ -551,15 +555,11 @@ class CorpusSpool:
             raise SpoolError("the take was not recorded into this spool's recording directory")
         try:
             evidence = read_evidence(captured.evidence_path)
-            inspection = inspect_canonical_wav(captured.path)
         except (OSError, ContractError, SecurityError) as exc:
             raise SpoolError(f"the take cannot be saved: {exc}") from exc
         if (
             not evidence.success
             or evidence.wav_sha256 != captured.sha256
-            or inspection.sha256 != captured.sha256
-            or inspection.size_bytes != captured.size_bytes
-            or inspection.audio.frames != captured.frames
             or evidence.frames != captured.frames
         ):
             raise SpoolError("the take's audio is not what its continuity evidence describes")
@@ -571,9 +571,12 @@ class CorpusSpool:
         # records written, without the lock; only the rename into takes/ takes it.
         local_only: str | None = SIMULATED if evidence.simulated else None
         manifest_sha256: str | None = None
+        # What the WAV holds, read once (review #155, Q5): the package's own inspection of its
+        # copy when one is built, else the WAV's here. Either way it must be the worker's take.
+        audio: tuple[str, int, int] | None = None
         if local_only is None:
             try:
-                manifest_sha256 = self._package(
+                manifest_sha256, audio = self._package(
                     recording_dir,
                     captured,
                     evidence=evidence,
@@ -586,6 +589,14 @@ class CorpusSpool:
                 local_only = f"the take could not be packaged: {exc}"[:2000]
             except OSError as exc:
                 raise SpoolError(f"the take could not be packaged: {exc}") from exc
+        if audio is None:
+            try:
+                inspection = inspect_canonical_wav(captured.path)
+            except (OSError, ContractError, SecurityError) as exc:
+                raise SpoolError(f"the take cannot be saved: {exc}") from exc
+            audio = (inspection.sha256, inspection.size_bytes, inspection.audio.frames)
+        if audio != (captured.sha256, captured.size_bytes, captured.frames):
+            raise SpoolError("the take's audio is not what its continuity evidence describes")
         now = self.clock()
         record = LocalTake(
             take_id=take_id,
@@ -640,15 +651,16 @@ class CorpusSpool:
         catalog: CatalogReference,
         client: TakeClient,
         capture_host: str,
-    ) -> str:
-        """The take package's manifest digest: built once into ``package/``; a package an
-        interrupted save already built is validated and kept."""
+    ) -> tuple[str, tuple[str, int, int]]:
+        """The take package's manifest digest, and its audio's digest, size and frames as the
+        package read them: built once into ``package/``; a package an interrupted save already
+        built is validated and kept."""
         package = recording_dir / PACKAGE
         if os.path.lexists(package):
             built = validate_take_package(package)
             if built.manifest.audio.sha256 != captured.sha256:
                 raise SecurityError("the package beside the take holds other audio")
-            return built.manifest_sha256
+            return built.manifest_sha256, _package_audio(built)
         built = build_take_package(
             package,
             wav=captured.path,
@@ -661,7 +673,7 @@ class CorpusSpool:
             device=capture_device(captured.device or evidence.device_name),
             clock=self.clock,
         )
-        return built.manifest_sha256
+        return built.manifest_sha256, _package_audio(built)
 
     def discard_recording(self, recording_dir: Path) -> None:
         """Remove a recording directory that never became a take (a failed or abandoned
@@ -992,6 +1004,41 @@ class CorpusSpool:
                     sync, upload="accepted", receipt=receipt, outbox=sync.outbox[1:], **changes
                 ),
             )
+        if self.prune_packages():
+            self.prune_package(take_id)
+
+    def prune_package(self, take_id: str) -> int:
+        """Remove the upload package of a take the PC accepted (review #155, Q5): nothing reads
+        it once the upload is accepted, and it is a second copy of the take's audio. The take's
+        own ``original.wav`` and records stay. Returns the bytes removed (0 when there was no
+        package, or the take is not accepted, which keeps it).
+        """
+        with self._lock:
+            try:
+                take = self.take(take_id)
+            except SpoolError:
+                return 0
+            if take.remote or take.sync.upload != "accepted":
+                return 0
+            package = take.package
+            if not package.is_dir() or package.is_symlink():
+                return 0
+            size = sum(path.stat().st_size for path in package.rglob("*") if path.is_file())
+            shutil.rmtree(package)
+            fsync_directory(package.parent)
+            return size
+
+    def prune_accepted_packages(self) -> tuple[int, int]:
+        """``prune_package`` for every accepted take still holding its package; returns how
+        many packages and bytes were removed."""
+        count = removed = 0
+        for take in self.takes():
+            if take.remote or take.sync.upload != "accepted":
+                continue
+            freed = self.prune_package(take.take_id)
+            if freed:
+                count, removed = count + 1, removed + freed
+        return count, removed
 
     def upload_refused(self, take_id: str, *, code: str, message: str) -> None:
         """The PC refused the take: nothing more of it is sent; noticed."""
@@ -1289,3 +1336,9 @@ def doubling(count: int, *, base: float, cap: float) -> float:
 def backoff(attempts: int, *, base: float, cap: float) -> timedelta:
     """The wait after ``attempts`` failed tries: ``doubling``."""
     return timedelta(seconds=doubling(attempts, base=base, cap=cap))
+
+
+def _package_audio(built: ValidatedTake) -> tuple[str, int, int]:
+    """A built take package's audio: its digest, size and frame count, as validated."""
+    audio = built.manifest.audio
+    return audio.sha256, audio.size_bytes, audio.audio.frames

@@ -11,6 +11,7 @@ is canonical.
 | Setting | Default | What |
 | --- | --- | --- |
 | `corpus_sync` | `false` | Send takes, decisions and trims to the PC. Leave it off until spike S-1 has passed on this platform (D-040, and D-042's reason). The owner turns it on per machine in `config.toml`. |
+| `prune_uploaded_packages` | `false` | Once the PC has accepted a take, remove its upload package (`takes/<id>/package/`, a second copy of the audio with the manifest the PC received). The take's own `original.wav` and records stay, so playback and review are unchanged. On, the packages of takes accepted before are removed at the next start. A removed package cannot be sent again as it was, so this is the owner's choice (review #155, Q5). |
 
 While `corpus_sync` is off, nothing of the corpus leaves this machine. The app still reads
 the PC's catalog, because it records against it. Takes recorded from the simulated capture

@@ -178,12 +178,17 @@ class CorpusClient:
         monotonic: Callable[[], float] = time.monotonic,
         take_client: TakeClient | None = None,
         capture_host: str | None = None,
+        prune_packages: Callable[[], bool] = lambda: False,
     ) -> None:
         self.root = Path(root)
         self.take_client = take_client or default_client()
         self.capture_host = capture_host or default_capture_host()
         self.spool = CorpusSpool(
-            self.root, clock=clock, client=self.take_client, capture_host=self.capture_host
+            self.root,
+            clock=clock,
+            client=self.take_client,
+            capture_host=self.capture_host,
+            prune_packages=prune_packages,
         )
         self.catalog = CatalogCache(self.root / "catalog", clock=clock)
         self.catalog.open_session()
@@ -228,14 +233,19 @@ class CorpusClient:
             uploader=uploader,
             enabled=lambda: context.config.corpus_sync,
             tasks=context.tasks,
+            prune_packages=lambda: context.config.prune_uploaded_packages,
         )
 
     # -- running ----------------------------------------------------------------------------
 
     def start(self) -> None:
-        """The first pass now (the PC's catalog, then whatever is queued)."""
+        """The first pass now (the PC's catalog, then whatever is queued); with
+        ``prune_uploaded_packages`` on, the packages of takes accepted before are removed too,
+        off the GUI thread."""
         if self.scheduler is not None:
             self.scheduler.request(0.0)
+        if self.spool.prune_packages() and self._tasks is not None:
+            self._tasks.submit(self.spool.prune_accepted_packages, lambda _result, _error: None)
 
     def shutdown(self) -> None:
         if self.scheduler is not None:
