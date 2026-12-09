@@ -108,6 +108,7 @@ from .release import (
     verify_voice,
 )
 from .segments import job_seed, join_wavs, segment_seed, split_segments
+from .spoken_text import SPOKEN_TEXT_RULE, spoken
 from .store import AUDIO_NAME, LEDGER_DIRECTORY, Job, SpeechStore, log_to_stderr
 
 MAX_AUDIO_FRAMES: Final = API_SAMPLE_RATE_HZ * 60 * 30  # 30 minutes: far beyond 2,000 characters
@@ -594,8 +595,13 @@ class SpeechRunner:
         sentences = split_segments(
             text, max_bytes=max(verified.max_segment_bytes, MIN_SEGMENT_BYTES)
         )
+        # The rule that makes the text speakable is part of what spoke (review #155, Q3).
+        fingerprint = fingerprint.model_copy(update={"text_rule": SPOKEN_TEXT_RULE})
         seed = job_seed(
-            job.record.text_hmac_sha256, verified.digest, canonical_sha256(fingerprint.settings)
+            job.record.text_hmac_sha256,
+            verified.digest,
+            canonical_sha256(fingerprint.settings),
+            SPOKEN_TEXT_RULE,
         )
         running = self.store.mark_running(job, now=self.clock(), segment_count=len(sentences))
         outcome = "succeeded"
@@ -614,7 +620,7 @@ class SpeechRunner:
                 partial = self.store.partial_segment_path(job_id, index)
                 partial.unlink(missing_ok=True)
                 self.backend.render_segment(
-                    sentence.text,
+                    spoken(sentence.text),
                     seed=segment_seed(seed, index),
                     output=partial,
                     deadline_seconds=float(self.config.segment_deadline_seconds),

@@ -489,7 +489,7 @@
     },
     "RenderFingerprint": {
       "additionalProperties": false,
-      "description": "What spoke: the family, the files its backend loaded, the runtime and the settings.\n\n``native_sample_rate_hz`` is the rate the model renders at; the backend delivers\n``API_SAMPLE_RATE_HZ`` whatever it is. ``seeded`` says whether the family honours a seed\n(a family that does not cannot promise byte-identical reruns).",
+      "description": "What spoke: the family, the files its backend loaded, the runtime and the settings.\n\n``native_sample_rate_hz`` is the rate the model renders at; the backend delivers\n``API_SAMPLE_RATE_HZ`` whatever it is. ``seeded`` says whether the family honours a seed\n(a family that does not cannot promise byte-identical reruns). ``text_rule`` names the rule\nthat made the text speakable (``spoken_text.SPOKEN_TEXT_RULE``); a render before the rule\nexisted has none, and its record keeps its exact bytes because an absent rule is not\nserialized.",
       "properties": {
         "backend": {
           "$ref": "#/$defs/StableId"
@@ -529,6 +529,20 @@
         },
         "settings": {
           "$ref": "#/$defs/RenderSettings"
+        },
+        "text_rule": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "pattern": "^[a-z0-9.-]+/v[0-9]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Text Rule"
         },
         "voice_lab_version": {
           "maxLength": 64,
