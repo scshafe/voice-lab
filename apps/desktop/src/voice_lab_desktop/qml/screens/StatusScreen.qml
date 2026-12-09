@@ -179,6 +179,31 @@ ScreenPage {
     }
 
     Card {
+        objectName: "statusHostCard"
+        heading: "The PC's units"
+        info: "How old each vault copy of the PC's library is, and the PC's units whose last run failed (GET /api/v1/status). The laptop's copy is stale after 36 hours, the Air's after 14 days."
+        SuiBanner {
+            objectName: "hostWarning"
+            Layout.fillWidth: true
+            visible: status.hostWarning !== ""
+            tone: "warn"
+            title: "Needs a look"
+            text: status.hostWarning
+        }
+        Repeater {
+            model: status.hostLines
+            delegate: SuiText {
+                required property var modelData
+                objectName: "hostLine"
+                Layout.fillWidth: true
+                text: modelData
+                wrapMode: Text.Wrap
+            }
+        }
+        SuiText { visible: status.hostLines.length === 0; text: "—"; variant: "caption" }
+    }
+
+    Card {
         objectName: "statusSpoolCard"
         heading: "Spool"
         info: "Measurement sessions stay on this machine until the server accepts them."

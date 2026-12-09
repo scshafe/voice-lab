@@ -30,6 +30,7 @@ from cole_voice_lab.api.contracts import ApiMeta
 from cole_voice_lab.api.journey_routes import JourneyRoutes
 from cole_voice_lab.api.server import ApiServer
 from cole_voice_lab.api.staging import IntakeStaging
+from cole_voice_lab.api.status_routes import StatusRoutes
 from cole_voice_lab.journey.browser import JourneyConfig, JourneyStore
 from cole_voice_lab.journey.corpus import recording_id
 from cole_voice_lab.journey.jsonio import write_json
@@ -450,7 +451,7 @@ def serve(work: Path, config: JourneyConfig | None) -> Iterator[Served]:
         verifier=TokenVerifier(policy(jwks_path)),
         meta=ApiMeta(server_build="synthetic-build", minimum_client_version="0.1.0"),
         log=False,
-        routes=(JourneyRoutes(store),),
+        routes=(StatusRoutes(layout, work / "alerts"), JourneyRoutes(store)),
     )
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()

@@ -19,6 +19,7 @@ STATUS_TIPS = {
     "statusUploadsCardInfo": "Recordings go only to the PC you approve",
     "statusGatesCardInfo": "What the operator enabled on the server.",
     "statusJobsCardInfo": "The PC's journey pipeline (GET /api/v1/watch).",
+    "statusHostCardInfo": "How old each vault copy of the PC's library is,",
     "statusSpoolCardInfo": "Measurement sessions stay on this machine",
     "statusReportCardInfo": "The web view renders the evidence report;",
     "settingsSourceInfo": "Settings from ",

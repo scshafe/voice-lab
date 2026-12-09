@@ -29,7 +29,7 @@ from urllib.parse import quote
 import httpx
 from pydantic import BaseModel, ValidationError
 
-from cole_voice_lab.api.contracts import ApiMeta, ApiRefusal
+from cole_voice_lab.api.contracts import ApiMeta, ApiRefusal, HostStatus
 from cole_voice_lab.api.corpus_contracts import (
     CatalogView,
     CorpusLibrary,
@@ -216,6 +216,10 @@ class ApiClient:
 
     def watch(self) -> WatchStatus:
         return self._get(WatchStatus, "/api/v1/watch")
+
+    def status(self) -> HostStatus:
+        """The PC's vault copies and failed host units (review #155, Q2)."""
+        return self._get(HostStatus, "/api/v1/status")
 
     def recordings(self, params: Mapping[str, str]) -> JourneyRecordings:
         return self._get(JourneyRecordings, "/api/v1/recordings", params)
