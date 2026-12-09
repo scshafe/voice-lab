@@ -109,6 +109,8 @@ type ApiErrorCode = Literal[
     # a corpus client's scope (api/client_scope.py, D-056)
     "client_scope",
     "take_profile_not_allowed",
+    # the server itself (api/server.py, review #155 Q6): every worker is busy
+    "server_busy",
     "internal_error",
 ]
 REFUSAL_CODES: Final[frozenset[str]] = frozenset(get_args(ApiErrorCode.__value__))

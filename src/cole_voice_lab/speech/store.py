@@ -88,6 +88,8 @@ PARTIAL_AUDIO_NAME: Final = "render.wav.part"
 MAX_RECORD_BYTES: Final = 64 * 1024
 # A job directory that never got its state (a crash inside ``submit``) is removed after this.
 ABANDONED_SUBMIT: Final = timedelta(hours=1)
+#: Written once the unfinished index holds every job that had not ended (``ensure``).
+UNFINISHED_INDEXED: Final = ".indexed"
 # A cancel's claim older than this whose job is still queued: the API stopped in between.
 ABANDONED_CANCEL: Final = timedelta(minutes=1)
 TEXT_KEY_NAME: Final = "text-digest.key"
@@ -209,6 +211,9 @@ class SpeechStore:
         self.root = Path(config.state_root)
         self.jobs_root = self.root / "jobs"
         self.queue_root = self.root / "queue"
+        # One empty marker per job that has not ended (review #155, Q6): the runner's passes
+        # read these, not every record the retention keeps for 30 days.
+        self.unfinished_root = self.root / "unfinished"
         self.idempotency_root = self.root / "idempotency"
         self.outbox_root = self.root / "outbox"
         self.webhooks_root = self.root / "webhooks"
@@ -229,6 +234,7 @@ class SpeechStore:
             self.root,
             self.jobs_root,
             self.queue_root,
+            self.unfinished_root,
             self.idempotency_root,
             self.outbox_root,
             self.webhooks_root,
@@ -237,6 +243,7 @@ class SpeechStore:
             metadata = os.lstat(directory)
             if not stat.S_ISDIR(metadata.st_mode):
                 raise SpeechRefusal(500, "internal_error", "the speech state is unavailable")
+        self._index_unfinished()
         key = self.root / TEXT_KEY_NAME
         if not os.path.lexists(key):
             history = self.named_history()
@@ -401,6 +408,43 @@ class SpeechStore:
             raise SpeechRefusal(404, "speech_not_found", "there is no such speech job")
         return job
 
+    def _index_unfinished(self) -> None:
+        """Once per state directory: a marker for every job that has not ended, then
+        ``unfinished/.indexed``. Submit adds a marker from then on, and an ending removes it.
+        Two processes building it at once only write the same markers twice."""
+        if os.path.lexists(self.unfinished_root / UNFINISHED_INDEXED):
+            return
+        for job in self.jobs():
+            if job.state.state not in TERMINAL_STATES:
+                _touch(self.unfinished_root / job.record.job_id)
+        write_canonical_json(self.unfinished_root / UNFINISHED_INDEXED, {"indexed": True})
+
+    def unfinished(self, *, now: datetime | None = None) -> Iterator[Job]:
+        """The jobs that have not ended, by their markers, oldest marker name first.
+
+        A marker whose job has ended is removed (an ending interrupted before it removed its
+        own). A marker whose job record cannot be read is skipped, and removed once it is
+        ``ABANDONED_SUBMIT`` old (a submit that stopped between its marker and its record).
+        """
+        try:
+            names = sorted(os.listdir(self.unfinished_root))
+        except FileNotFoundError:
+            return
+        for name in names:
+            if not JOB_ID_PATTERN.fullmatch(name):
+                continue
+            marker = self.unfinished_root / name
+            job = self.load(name)
+            if job is None:
+                moment = now if now is not None else datetime.now(UTC)
+                if _older_than(marker, moment - ABANDONED_SUBMIT):
+                    marker.unlink(missing_ok=True)
+                continue
+            if job.state.state in TERMINAL_STATES:
+                marker.unlink(missing_ok=True)
+                continue
+            yield job
+
     def jobs(self) -> Iterator[Job]:
         try:
             names = sorted(os.listdir(self.jobs_root))
@@ -416,8 +460,8 @@ class SpeechStore:
         return _read(self.job_directory(job_id) / "input.json", SpeechJobInput)
 
     def queued(self) -> list[Job]:
-        """Queued jobs, oldest first."""
-        jobs = [job for job in self.jobs() if job.state.state == "queued"]
+        """Queued jobs, oldest first (from the unfinished index)."""
+        jobs = [job for job in self.unfinished() if job.state.state == "queued"]
         return sorted(jobs, key=lambda job: (job.record.created_at, job.record.job_id))
 
     def cancel_requested(self, job_id: str) -> bool:
@@ -531,6 +575,9 @@ class SpeechStore:
                 text_characters=characters,
             )
             state = SpeechJobState(job_id=job_id, state="queued")
+            # The index first: a submit that stops here leaves a marker without a job, which
+            # unfinished() removes later; never a job the runner cannot find.
+            _touch(self.unfinished_root / job_id)
             directory = self.jobs_root / job_id
             directory.mkdir(mode=0o700)
             write_canonical_json(
@@ -610,7 +657,7 @@ class SpeechStore:
         claims it).
         """
         found: list[tuple[Job, str]] = []
-        for job in self.jobs():
+        for job in self.unfinished(now=now):
             if job.state.state != "queued":
                 continue
             claimed = self.claim_owner(job.record.job_id)
@@ -720,6 +767,7 @@ class SpeechStore:
         for partial in (directory / SEGMENTS_DIRECTORY).glob(".*.part"):
             partial.unlink(missing_ok=True)
         (self.queue_root / job_id).unlink(missing_ok=True)
+        (self.unfinished_root / job_id).unlink(missing_ok=True)
         ended = Job(job.record, state)
         if job.record.callback_url is not None:
             self._emit(ended, outcome, now=now)
@@ -805,6 +853,14 @@ def _real_directory(path: Path) -> bool:
         return stat.S_ISDIR(os.lstat(path).st_mode)
     except FileNotFoundError:
         return False
+
+
+def _touch(path: Path) -> None:
+    """An empty private marker at ``path``, made once (an existing one is kept)."""
+    try:
+        write_new_private_file(path, b"")
+    except FileExistsError:
+        pass
 
 
 def _older_than(path: Path, moment: datetime) -> bool:

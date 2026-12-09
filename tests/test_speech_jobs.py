@@ -1565,3 +1565,64 @@ def test_a_release_the_runner_cannot_write_leaves_the_current_voice_speaking(
     assert all(isinstance(prepared.release, BaseVoice) for prepared in backend.prepared)
     assert len(logged) == 1 and "cannot be released" in logged[0]
     assert history(lab.layout) == []
+
+
+# -- the unfinished index (review #155, Q6) --------------------------------------------------
+
+
+def test_the_runner_reads_the_unfinished_index_not_every_record(lab: Lab) -> None:
+    store = store_for(lab)
+    first, second = submit(lab), submit(lab, "And a second one here.")
+    markers = sorted(path.name for path in store.unfinished_root.iterdir())
+    assert markers == sorted([".indexed", first.record.job_id, second.record.job_id])
+    report = runner(lab).run_pending()
+    assert set(report.outcomes.values()) == {"succeeded"}
+    # Ended jobs leave the index; their records stay for their retention.
+    assert [path.name for path in store.unfinished_root.iterdir()] == [".indexed"]
+    assert {job.record.job_id for job in store.jobs()} == set(report.outcomes)
+    # A record the index does not name is not scanned for: the pass looks at markers only.
+    loaded: list[str] = []
+    original = SpeechStore.load
+
+    def counting(self: SpeechStore, job_id: str) -> Any:
+        loaded.append(job_id)
+        return original(self, job_id)
+
+    try:
+        SpeechStore.load = counting  # type: ignore[method-assign]
+        assert runner(lab).run_pending(sweep=False).outcomes == {}
+    finally:
+        SpeechStore.load = original  # type: ignore[method-assign]
+    assert loaded == []
+
+
+def test_an_existing_state_directory_is_indexed_once(lab: Lab) -> None:
+    job = submit(lab)
+    store = store_for(lab)
+    # A state directory from before the index: its markers and its sentinel are gone.
+    for path in store.unfinished_root.iterdir():
+        path.unlink()
+    store_for(lab)
+    assert sorted(path.name for path in store.unfinished_root.iterdir()) == [
+        ".indexed",
+        job.record.job_id,
+    ]
+    assert [queued.record.job_id for queued in store.queued()] == [job.record.job_id]
+
+
+def test_stale_markers_are_cleared(lab: Lab) -> None:
+    store = store_for(lab)
+    ended = submit(lab)
+    runner(lab).run_pending()
+    # An ending interrupted before it removed its marker, and a submit that stopped between
+    # its marker and its record.
+    (store.unfinished_root / ended.record.job_id).touch()
+    orphan = store.unfinished_root / "sp-0123456789abcdef01234567"
+    orphan.touch()
+    assert list(store.unfinished(now=NOW)) == []
+    assert not (store.unfinished_root / ended.record.job_id).exists()
+    assert orphan.exists()  # too young to be abandoned
+    old = NOW.timestamp() - 2 * 3600
+    os.utime(orphan, (old, old))
+    assert list(store.unfinished(now=NOW)) == []
+    assert not orphan.exists()

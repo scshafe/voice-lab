@@ -230,8 +230,8 @@
     },
     {
       "path": "openapi.json",
-      "sha256": "ec1290e6936b8cc96b1b9f44ebd98ad2fd0c5d45bb8a2325d44478d661e4e3ca",
-      "size_bytes": 97013
+      "sha256": "8f5c4cdae0cd0cda3f358279ea71507a8481e25bbc5551ee815da0d29f32253c",
+      "size_bytes": 97038
     },
     {
       "path": "schemas/AlsaContinuityEvidence.schema.json",
@@ -245,8 +245,8 @@
     },
     {
       "path": "schemas/ApiRefusal.schema.json",
-      "sha256": "d2f1fbef861fcb6097e6061dbff3a6c80093acc3453539733a6dab2e490de50d",
-      "size_bytes": 3042
+      "sha256": "54d93d8b594c263c4327e76a552642ac685230e4f1d64998f90be5512bcfc3d6",
+      "size_bytes": 3065
     },
     {
       "path": "schemas/CanonicalJsonVectors.schema.json",

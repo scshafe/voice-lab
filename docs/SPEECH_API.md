@@ -428,7 +428,11 @@ jobs/<id>/cancel              a cancel request for a running job
 jobs/<id>/status.json         the job's state and its published segments, replaced atomically
 jobs/<id>/segments/0001.wav   each finished sentence, published by rename when complete
 jobs/<id>/speech.wav          the joined audio, until retention removes it
-queue/<id>                    empty; the job runner looks for these
+queue/<id>                    empty; a queued job no runner has claimed yet
+unfinished/<id>               empty; every job that has not ended (written before its record at
+                              submit, removed when it ends). Each runner pass reads these,
+                              never the whole 30 days of records (review #155, Q6).
+                              `unfinished/.indexed` says an older state directory was indexed
 idempotency/<caller>/<sha256 of the key>.json
 text-digest.key               32 random bytes, made once (0600): the key of the text's and the
                               request's digests (HMAC-SHA256); never in the asset root, so

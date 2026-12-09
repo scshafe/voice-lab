@@ -32,11 +32,12 @@ import io
 import json
 import re
 import sys
+import threading
 import time
 from collections.abc import Sequence
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import IO, Final, Literal
+from typing import IO, Any, Final, Literal
 from urllib.parse import unquote, urlsplit
 
 from pydantic import BaseModel, Field, ValidationError
@@ -89,8 +90,34 @@ class ApiServerConfig(ContractModel):
     auth: AuthPolicy
 
 
+#: How many connections are answered at once (review #155, Q6). One more is refused at once
+#: with ``503 server_busy`` and ``Retry-After``, so a burst never queues threads without bound,
+#: as the vault server's ``max_workers`` does. An open event stream holds one.
+MAX_CONNECTIONS: Final = 64
+#: A connection whose client sends or takes nothing for this long is closed, so a stalled
+#: client never holds a worker. It bounds each read and write, not a whole request: a large
+#: upload or a long event stream that keeps moving is never cut off.
+IDLE_TIMEOUT_SECONDS: Final = 60.0
+#: The refusal a full server writes from its accept loop, in ``ApiRefusal``'s shape.
+_BUSY_BODY: Final = b'{"detail":"the server is busy; try again shortly","error":"server_busy"}\n'
+_BUSY_RESPONSE: Final = (
+    b"HTTP/1.0 503 Service Unavailable\r\n"
+    b"Content-Type: application/json; charset=utf-8\r\n"
+    b"Content-Length: " + str(len(_BUSY_BODY)).encode() + b"\r\n"
+    b"Cache-Control: no-store\r\n"
+    b"Retry-After: 1\r\n"
+    b"Connection: close\r\n\r\n" + _BUSY_BODY
+)
+#: How long the accept loop gives a refused client to take its refusal.
+_BUSY_WRITE_TIMEOUT_SECONDS: Final = 2.0
+
+
 class ApiServer(ThreadingHTTPServer):
-    """The server, holding the staging, the token verifier and the meta answer."""
+    """The server, holding the staging, the token verifier and the meta answer.
+
+    At most ``max_connections`` connections are answered at once; another is refused from the
+    accept loop (``503 server_busy``) and closed. Each connection is one request (HTTP/1.0).
+    """
 
     daemon_threads = True
 
@@ -105,6 +132,7 @@ class ApiServer(ThreadingHTTPServer):
         journey_intake: JourneyIntake | None = None,
         routes: Sequence[Route] = (),
         self_authenticating: tuple[str, ...] = (),
+        max_connections: int = MAX_CONNECTIONS,
     ) -> None:
         self.staging = staging
         self.self_authenticating = self_authenticating
@@ -113,7 +141,37 @@ class ApiServer(ThreadingHTTPServer):
         self.meta = meta
         self.log = log
         self.routes = tuple(routes)
+        self.max_connections = max_connections
+        self._slots = threading.BoundedSemaphore(max_connections)
         super().__init__(address, _ApiHandler)
+
+    def process_request(self, request: Any, client_address: Any) -> None:
+        """Answer the connection in a thread of its own, or refuse it when every one is busy."""
+        if not self._slots.acquire(blocking=False):
+            self._refuse_busy(request)
+            return
+        try:
+            super().process_request(request, client_address)
+        except BaseException:
+            self._slots.release()
+            raise
+
+    def process_request_thread(self, request: Any, client_address: Any) -> None:
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            self._slots.release()
+
+    def _refuse_busy(self, request: Any) -> None:
+        if self.log:
+            sys.stderr.write("api - busy 503 0ms\n")
+        try:
+            request.settimeout(_BUSY_WRITE_TIMEOUT_SECONDS)
+            request.sendall(_BUSY_RESPONSE)
+        except OSError:
+            pass  # the caller hung up or stalled; it was refused either way
+        finally:
+            self.shutdown_request(request)
 
 
 class _Refusal(Exception):
@@ -167,6 +225,8 @@ def _close_response(response: RouteResponse) -> None:
 class _ApiHandler(BaseHTTPRequestHandler):
     server: ApiServer
     server_version = "voice-lab-api"
+    # Every read and write on the connection (StreamRequestHandler.setup).
+    timeout = IDLE_TIMEOUT_SECONDS
     sys_version = ""
     _route = "-"
     _started = 0.0
