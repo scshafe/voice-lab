@@ -1333,6 +1333,26 @@ class StudioModel(ViewModel):
 
         self.context.tasks.submit(lambda: running.wait(STOP_TIMEOUT_S), done)
 
+    def recover(self, error: BaseException) -> None:
+        """After an error no callback expected (the app's exception hook): a studio left
+        saving goes back to review, with the take still here (Save again, Retake or Discard),
+        and one left stopping to failed. A take being recorded is the capture's own and is
+        left alone."""
+        if self._closed:
+            return
+        self._queued = None
+        message = f"{type(error).__name__}: {error}"
+        phase = self._v["phase"]
+        if phase == "saving":
+            self._outcome = status.Line(
+                "Not saved · Save again, Retake or Discard", "danger", f"Not saved: {message}"
+            )
+            self._phase("review")
+        elif phase == "stopping":
+            self._failure = message
+            self.take_review.end_live()
+            self._phase("failed")
+
     @Slot()
     def discard(self) -> None:
         """Remove a failed take; nothing of it is kept. A good take is never discarded: Save,

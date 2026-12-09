@@ -148,7 +148,7 @@ def test_a_new_version_on_the_pc_switches_at_the_next_session(
             # still counts the prompt the two versions share.
             assert (
                 studio.switchText
-                == "Version 2 is active on the PC: it switches at the next session"
+                == "Version 2 is active on the PC: Switch now to record against it"
             )
             assert studio.catalogText == "cole-corpus · v1"
             qtbot.waitUntil(lambda: "version 2" in studio.coverageSource, timeout=10000)
@@ -201,5 +201,5 @@ def test_a_notice_stays_until_it_is_dismissed(
     studio_window.items("studioDismissNotice")[0].clicked.emit()
     qtbot.waitUntil(lambda: studio.noticeId == "", timeout=5000)
     assert studio.client.notices() == ()
-    assert studio.syncText.startswith("Uploads off until S-1 passes")
+    assert studio.syncText.startswith("Uploads are off (corpus_sync in config.toml)")
     assert not popup.property("visible") and studio.syncBadge == "Uploads off"

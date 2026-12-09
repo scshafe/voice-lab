@@ -156,11 +156,11 @@ def test_the_sync_line_for_each_state() -> None:
     # Held until S-1: said plainly, with what stays here, whatever else is true.
     held = given(enabled=False, held=HELD_FOR_S1, queued=4, offline=True)
     assert plain_sync(held) == Line(
-        "Offline · Uploads off until S-1 passes (corpus_sync) · 4 takes here",
+        "Offline · Uploads are off (corpus_sync in config.toml) · 4 takes here",
         "neutral",
     )
     assert plain_sync(given(enabled=False, held=HELD_FOR_S1)) == Line(
-        "Uploads off until S-1 passes (corpus_sync) · 4 takes here", "neutral"
+        "Uploads are off (corpus_sync in config.toml) · 4 takes here", "neutral"
     )
     assert plain_sync(given(enabled=False, takes=1)).text.endswith("1 take here")
     # What cannot be read or saved comes first.
@@ -215,7 +215,7 @@ def test_the_catalog_lines() -> None:
     assert status.catalog_line(switching) == Line("cole-corpus · v1")
     assert (
         status.switch_line(switching)
-        == "Version 2 is active on the PC: it switches at the next session"
+        == "Version 2 is active on the PC: Switch now to record against it"
     )
     nothing = given(
         pinned_catalog=None, pc_catalog=None, can_record=False, record_blocked=NO_CATALOG
@@ -231,7 +231,7 @@ def test_the_window_shows_the_clients_status(qtbot: Any, studio_window: Window) 
     sync = studio_window.find("studioSyncText")
     qtbot.waitUntil(lambda: sync.property("text") == studio.syncBadge, timeout=5000)
     assert studio.syncBadge == "Uploads off"
-    assert studio.syncText.startswith("Uploads off until S-1 passes")
+    assert studio.syncText.startswith("Uploads are off (corpus_sync in config.toml)")
     assert studio.syncTone == "neutral"  # a plain statement, not an error
 
     states = [

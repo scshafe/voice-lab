@@ -281,6 +281,17 @@ class AppModel(ViewModel):
             self.studio.start()
         self._activate(self._v["screen"])
 
+    def report_unexpected(self, error: BaseException) -> None:
+        """An error no screen expected (``excepthook``): say so, and make the studio usable
+        again if it was left busy. Work saved before it is kept."""
+        self.toast.emit(
+            f"Something went wrong: {type(error).__name__}: {error}. "
+            "What was saved before it is kept.",
+            "danger",
+        )
+        if self.studio is not None:
+            self.studio.recover(error)
+
     def shutdown(self) -> None:
         self._cancel_sign_in.set()
         self.player.shutdown()
