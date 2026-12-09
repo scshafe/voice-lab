@@ -73,6 +73,7 @@
         "request_queue_full",
         "client_scope",
         "take_profile_not_allowed",
+        "server_busy",
         "internal_error"
       ],
       "type": "string"

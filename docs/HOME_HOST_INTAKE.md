@@ -31,6 +31,10 @@ panel's token") and answers 403 `client_scope` on every other route. Finalize ta
 take of the panel's profile from them (422 `take_profile_not_allowed`), and a decision only a
 take of that profile.
 
+The server answers at most 64 connections at once: one more is refused at once with `503
+server_busy` and `Retry-After: 1`, and a connection whose client sends or takes nothing for 60
+seconds is closed (review #155, Q6). Each connection is one request.
+
 | Route | Does |
 | --- | --- |
 | `GET /healthz` | `{"status":"ok"}`, no token (the stack's health check) |
