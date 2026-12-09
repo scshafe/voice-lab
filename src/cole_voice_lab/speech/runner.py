@@ -413,7 +413,7 @@ class SpeechRunner:
     def _recover(self, report: PassReport) -> None:
         """End or requeue the jobs that a stopped runner or API left owned but unfinished."""
         now = self.clock()
-        for job in self.store.jobs():
+        for job in self.store.unfinished(now=now):
             if job.state.state != "running":
                 continue
             self._safely(report, partial(self._end_unfinished, job), job)
