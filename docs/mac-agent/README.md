@@ -17,10 +17,10 @@ agent.
    ```sh
    mkdir -p ~/voice-lab-mac && cd ~/voice-lab-mac
    git clone https://github.com/scshafe/voice-lab
-   cp voice-lab/docs/mac-agent/CLAUDE.template.md CLAUDE.md
+   cp voice-lab/docs/mac-agent/CLAUDE.template.md AGENTS.md
    ```
 
-   Start the agent in `~/voice-lab-mac` (not inside the clone): `CLAUDE.md` there gives it
+   Start the agent in `~/voice-lab-mac` (not inside the clone): `AGENTS.md` there gives it
    its job. It is a copy on purpose, so a commit under test cannot rewrite the agent's
    rules. When the template changes on `main`, the agent shows you the diff before it
    updates its copy.

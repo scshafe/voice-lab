@@ -49,7 +49,7 @@ the owner says to cut over; infra `host/` changes stop at the owner's hash appro
 - voice-journey imported at `7f62275` with `git subtree add` (history kept) into
   `legacy/voice-journey/`. Removed from the imported tree in the same PR, as not
   ported: its repository scaffolding (`.github/`, `deploy/`, `Dockerfile`, `dev.toml`,
-  `CLAUDE.md`) and the React SPA (`web/`, `test/web-spa.test.mjs`).
+  `AGENTS.md`) and the React SPA (`web/`, `test/web-spa.test.mjs`).
   **Deviation (D-035):** §9 phase 3 serves the SPA unchanged from the PC. It needs the
   private `@scshafe/ui` package at build time, which the public repository and the PC's
   runner cannot read (§6.5); the owner's brief serves the read-only `/view/` instead.
@@ -59,7 +59,7 @@ the owner says to cut over; infra `host/` changes stop at the owner's hash appro
   The legacy tree passes its own `node --test` (160/160) here; Ruff excludes `legacy/`.
 - voice-journey-capture imported at `f281a70` with `git subtree add` (history kept) into
   `apps/desktop/` (D-035). Its repository scaffolding (`.github/`, `dev.toml`,
-  `CLAUDE.md`) is not carried; Ruff excludes `apps/desktop/` until phase 4. Its own suite
+  `AGENTS.md`) is not carried; Ruff excludes `apps/desktop/` until phase 4. Its own suite
   passes there (`uv run --frozen pytest`: 139 passed, 2 skipped: the end-to-end intake
   tests that need a voice-journey checkout).
 - The guard (with the phase-3 rules) over every commit of the merged history (voice-lab,

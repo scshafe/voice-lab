@@ -23,7 +23,7 @@
   - Keep the live Qt app (`/Applications/Cole Voice Lab.app`) closed from the first Step 2 edit until Step 9 passes.
   - Build no v2 or physical-test preview before Step 9.
   - Physical-test guards (Step 4) land before the physical-test resource (Step 5).
-- **Rules from `.claude/plans/2026-09-11-native-recording-ux.md`:**
+- **Rules from `docs/plans/2026-09-11-native-recording-ux.md`:**
   - Historical readers are kept indefinitely.
   - Stored evidence is never rewritten.
   - Fixtures are synthetic and private.
