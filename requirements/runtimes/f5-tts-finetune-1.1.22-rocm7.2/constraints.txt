@@ -134,7 +134,7 @@ tomlkit==0.14.0
 torch-einops-utils==0.1.25
 torchdiffeq==0.2.5
 tqdm==4.70.1
-transformers==5.17.0
+transformers==5.25.0
 transformers-stream-generator==0.0.5
 typer==0.27.2
 typing-extensions==4.16.0
