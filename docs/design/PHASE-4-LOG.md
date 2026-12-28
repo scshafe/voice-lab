@@ -240,7 +240,7 @@ Deviations and open items:
   The project's agent is on the PC, `scripts/verify` skips the Swift suites off macOS, and
   the agent cannot reach the Mac.
 - **The Mac agent.** Cole keeps a workspace on the Mac with a clone and a `AGENTS.md` copied
-  from `docs/mac-agent/CLAUDE.template.md`, and starts an agent there. The template is not
+  from `docs/mac-agent/AGENTS.template.md`, and starts an agent there. The template is not
   named `AGENTS.md` in the repository, so this agent never loads it.
 - **`scripts/mac-refresh`**, its one command:
   - fetches a commit (`main` or a pull request's head) and checks it out, detached;
@@ -567,7 +567,7 @@ or the owner's judgement.
 15. **The Mac workspace (D-043),** which makes the macOS builds of steps 8, 11 and 12 the Mac
     agent's: follow [docs/mac-agent/README.md](../mac-agent/README.md).
     1. Install the tools.
-    2. Clone the repository into `~/voice-lab-mac`, and copy `CLAUDE.template.md` there as
+    2. Clone the repository into `~/voice-lab-mac`, and copy `AGENTS.template.md` there as
        `AGENTS.md`.
     3. Put the Swift app's build settings at `~/.config/voice-lab/native-app-settings.json`.
     4. Run `scripts/mac-signing-identity --execute` once; macOS asks for your login password.

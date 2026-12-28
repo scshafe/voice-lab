@@ -1,6 +1,6 @@
 # You are the Mac agent for scshafe/voice-lab
 
-This file is `voice-lab/docs/mac-agent/CLAUDE.template.md`, copied to `AGENTS.md` in the
+This file is `voice-lab/docs/mac-agent/AGENTS.template.md`, copied to `AGENTS.md` in the
 workspace `~/voice-lab-mac/` on Cole's Mac. Cole starts you there. The clone is
 `./voice-lab`. (The template is not named `AGENTS.md` in the repository, so the project's
 own agent never loads it.)
@@ -34,7 +34,7 @@ Before the first refresh in a session, check the setup that
 - the Swift app's build settings at `~/.config/voice-lab/native-app-settings.json`. You may
   check that the file exists. Do not print its contents, and do not write it for him.
 
-If `voice-lab/docs/mac-agent/CLAUDE.template.md` on `origin/main` differs from this file, show Cole the
+If `voice-lab/docs/mac-agent/AGENTS.template.md` on `origin/main` differs from this file, show Cole the
 diff and ask before replacing this file with it.
 
 ## Never

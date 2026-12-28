@@ -1261,7 +1261,7 @@ code's designated requirement. An ad-hoc signature's requirement is its code has
 every build changes.
 
 **The Mac agent.** Cole keeps a workspace on the Mac (`~/voice-lab-mac`: a clone and a
-`AGENTS.md` copied from `docs/mac-agent/CLAUDE.template.md`) and starts an agent there. It
+`AGENTS.md` copied from `docs/mac-agent/AGENTS.template.md`) and starts an agent there. It
 runs `scripts/mac-refresh`. One command fetches a commit (`main`, or a pull request's head),
 runs `scripts/verify` with the Swift suites, builds the Swift app and voice-lab-desktop,
 and, when asked, installs both into `/Applications`. The app each install replaces is kept,
