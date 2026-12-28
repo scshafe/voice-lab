@@ -373,7 +373,7 @@ def test_the_distance_comes_from_the_settings(qtbot: Any, ui: Window, config: An
 
 
 def test_measure_opens_the_window_on_the_measurement_screen(
-    monkeypatch: pytest.MonkeyPatch, data_dir: Path, tmp_path: Path
+    qapp: Any, monkeypatch: pytest.MonkeyPatch, data_dir: Path, tmp_path: Path
 ) -> None:
     monkeypatch.setenv("VOICE_LAB_DESKTOP_DATA", str(data_dir))
     monkeypatch.setenv("VOICE_LAB_DESKTOP_CONFIG", str(tmp_path / "config.toml"))

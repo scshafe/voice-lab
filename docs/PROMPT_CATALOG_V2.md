@@ -1,6 +1,6 @@
 # Prompt catalog v2: labels, instructions, pilot-v2 and the physical-test suite
 
-- **Status:** draft, revision 3, 2026-09-16. Revision 2 (2026-09-14) was revised after adversarial review rounds 1 and 2 and after the operator decision in `operator-choices-05.json`, which removes supersession; Round 3 has not reviewed it. Appendix A maps every review finding to its resolution. Plan `.claude/plans/2026-09-14-prompt-labels-instructions-test-suite.md`, Step 1. Revision 3 records what the corpus store (`.claude/plans/2026-09-15-catalog-in-database-corpus-store.md`, D-017, `docs/CORPUS_STORE.md`) changes here: catalogs are published from a database, the app receives its catalog from the recording service, settings carry no catalog, and `--expect-catalog-sha256` no longer exists. §7.7 is new; §A.5 lists every revision-3 change. Revision 3 has not been adversarially reviewed.
+- **Status:** draft, revision 3, 2026-09-16. Revision 2 (2026-09-14) was revised after adversarial review rounds 1 and 2 and after the operator decision in `operator-choices-05.json`, which removes supersession; Round 3 has not reviewed it. Appendix A maps every review finding to its resolution. Plan `docs/plans/2026-09-14-prompt-labels-instructions-test-suite.md`, Step 1. Revision 3 records what the corpus store (`docs/plans/2026-09-15-catalog-in-database-corpus-store.md`, D-017, `docs/CORPUS_STORE.md`) changes here: catalogs are published from a database, the app receives its catalog from the recording service, settings carry no catalog, and `--expect-catalog-sha256` no longer exists. §7.7 is new; §A.5 lists every revision-3 change. Revision 3 has not been adversarially reviewed.
 - **Roots named in this document:**
   - **R** is the private readiness root `…/20260912-defect-b-vch9e1h7/readiness-20260914-ihozooyb/`. It holds `operator-choices-04.json`, `operator-choices-05.json`, the code maps, and the reviews `R/catalog-v2-design/review-{integrity,trust,operator}.md` and `R/catalog-v2-design/round2-{sequencing,supersession,legacy-mapping-qt}.md`.
   - **B** is the defect root above R.
@@ -11,7 +11,7 @@
   - `docs/NATIVE_RECORDING_UX.md` §§4–6 and 9, plus `:340-341` ("Preserve historical format readers indefinitely").
   - `DECISIONS.md` D-010 (`:82`, prompt suites are never migrated) and D-013 (`:141-157`, silent tasks are instructions; category decides silence).
   - `docs/DESKTOP.md:314-316` (prompt content is recording identity).
-  - `.claude/plans/2026-09-11-native-recording-ux.md:34-51`: one canonical implementation; no evidence rewrite; raw and consent never transformed; schema migrations separate from backfills; the `*_migration` convention.
+  - `docs/plans/2026-09-11-native-recording-ux.md:34-51`: one canonical implementation; no evidence rewrite; raw and consent never transformed; schema migrations separate from backfills; the `*_migration` convention.
 
 Line citations come from the 2026-09-14 working tree. `recording_discovery.py`, `recording_takes.py` (navigate) and `RecordingWorkspaceModel.swift` are under concurrent edit, so they are cited by symbol where lines have drifted.
 
@@ -29,8 +29,8 @@ Notation:
 | G2 | Prompt (spoken text) is separate from Instructions; silent room tone has no Prompt, and its instruction appears in a different section | `operator-choices-04.json` `operator_request_verbatim` |
 | G3 | A new pilot catalog version, pilot-v2, with explicit instructions. Its 34 spoken prompts keep every existing take through their unchanged prompt hashes. Its two room-tone prompts change form, so no existing take counts for them | `design_choices.catalog`, narrowed by `operator-choices-05.json` |
 | G4 | A built-in physical-test suite, one prompt per procedure step, only for diagnostic previews with a private root and subject | `design_choices.test_suite` |
-| G5 | v1 bytes and hashes are unchanged; pilot-v1, evaluation-v1 and the known private catalogs read stored evidence exactly as today (§3.4 names the one deliberate difference); the live Qt launcher never loads a v2 resource | plan Context; `.claude/handoff.local.md` |
-| G6 | No recording, raw package, sidecar, manifest, provenance record, consent or `resources/pilot-v1.json` is deleted, moved or rewritten | `operator-choices-05.json` `agent_interpretation`; `.claude/plans/2026-09-11-native-recording-ux.md:34-51` |
+| G5 | v1 bytes and hashes are unchanged; pilot-v1, evaluation-v1 and the known private catalogs read stored evidence exactly as today (§3.4 names the one deliberate difference); the live Qt launcher never loads a v2 resource | plan Context; `.agents/handoff.local.md` |
+| G6 | No recording, raw package, sidecar, manifest, provenance record, consent or `resources/pilot-v1.json` is deleted, moved or rewritten | `operator-choices-05.json` `agent_interpretation`; `docs/plans/2026-09-11-native-recording-ux.md:34-51` |
 
 Non-goals:
 - Supersession, or any other rule that lets a take count toward a prompt with a different hash. Coverage stays exact (§3.1). Revision 3: database catalogs add one bounded exception, the keep-recordings alias (§3.1, §7.7); built-in catalogs have none.
@@ -962,7 +962,7 @@ F1 and F6 are retired (Appendix A.4).
 
 ### A.5 Changes in revision 3
 
-Revision 3 (2026-09-16) follows the corpus store (`.claude/plans/2026-09-15-catalog-in-database-corpus-store.md`, D-017, `docs/CORPUS_STORE.md`). It changes no revision-2 decision about labels, instructions, pilot-v2 or the physical-test purpose.
+Revision 3 (2026-09-16) follows the corpus store (`docs/plans/2026-09-15-catalog-in-database-corpus-store.md`, D-017, `docs/CORPUS_STORE.md`). It changes no revision-2 decision about labels, instructions, pilot-v2 or the physical-test purpose.
 
 - **Status line** names revision 3 and this appendix.
 - **§1 non-goals and §3.1:** keep-recordings aliases are the one bounded exception to exact coverage, for database catalogs only; the alias identity rule is stated.
@@ -980,7 +980,7 @@ Revision 3 (2026-09-16) follows the corpus store (`.claude/plans/2026-09-15-cata
 ## References
 
 - R/`operator-choices-04.json`; R/`operator-choices-05.json`; R/`feature-maps-01/{catalog-identity,sidebar-ui,theme-and-ux-findings,diagnostic-suite-plumbing}.md`; R/`catalog-v2-design/review-{integrity,trust,operator}.md`; R/`catalog-v2-design/round2-{sequencing,supersession,legacy-mapping-qt}.md`; B/`physical-gate-procedure.md`; B/`configured-library-count.json`; B/`count_configured_library.py`; B/`physical-20260914T013126Z-i649qel_/settings.json`; B/`physical-20260914T064801Z-c65af236/settings.json`.
-- `.claude/plans/2026-09-14-prompt-labels-instructions-test-suite.md`; `.claude/plans/2026-09-11-native-recording-ux.md:34-51`; `.claude/handoff.local.md`.
+- `docs/plans/2026-09-14-prompt-labels-instructions-test-suite.md`; `docs/plans/2026-09-11-native-recording-ux.md:34-51`; `.agents/handoff.local.md`.
 - `docs/NATIVE_RECORDING_UX.md` §§4–6, 9–11; `docs/DESKTOP.md:314-316`; `docs/NATIVE_RECORDING_APPLICATION.md:1-6`; `DECISIONS.md` D-010, D-012, D-013; `AGENTS.md`.
 - Python sources: `models.py`, `resources.py`, `canonical.py`, `schema.py`, `paths.py`, `consent.py`, `cli.py`, `desktop.py`, `desktop_application.py`, `desktop_window.py`, `experiments.py`, `recording_index.py`, `recording_index_backfill.py`, `recording_library.py`, `recording_takes.py`, `recording_contracts.py`, `recording_review.py`, `recording_packages.py`, `recording_discovery.py`, `recording_service.py`, `recording_recovery.py`, `recording_analysis.py`, `recording_edits.py`, `native_recording_application.py`, `datasets.py`, `references.py`, `intake.py`, `capture.py`, `audition.py`.
 - Tests: `tests/test_resources.py`, `tests/test_recording_index.py`, `tests/test_recording_navigation.py`, `tests/test_recording_packages.py`, `tests/test_datasets.py`, `tests/test_recording_library.py`, `tests/test_recording_contracts.py`.

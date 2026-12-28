@@ -5,7 +5,7 @@
   `provenance/corpus/snapshots/`; new recording groups reference a published version instead
   of embedding the catalog; the app loads its catalog from the recording service at launch.
   A prompt change becomes an edit, a publish, an activate and a relaunch, never a rebuild.
-- **Plan:** `.claude/plans/2026-09-15-catalog-in-database-corpus-store.md`
+- **Plan:** `docs/plans/2026-09-15-catalog-in-database-corpus-store.md`
 - **Design and operation:** `docs/CORPUS_STORE.md`; decision D-017.
 - **Started:** 2026-09-15. **Target completion:** after plan Step 7 (seed, build, physical
   check, install).

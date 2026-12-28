@@ -24,7 +24,7 @@ tree; history is as screened.
       IPs;
     - the real tailnet name in the `storage_contracts.py` docstring and the
       tests is now `example-*.ts.net`;
-    - the full-name home path in `.claude/plans/` is now `~`;
+    - the full-name home path in `docs/plans/` is now `~`;
     - home paths in the SSH examples of `docs/RUNBOOK.md` and
       `docs/CAPTURE_KIT.md` are now `$HOME`;
     - `.env` and `deploy/vault/.env` are ignored.
@@ -94,7 +94,7 @@ blocks publication; the recommended items below remain.
 | `LICENSE` says "private and proprietary", copyright "Cole and Chloe"; `pyproject.toml` `LicenseRef-Proprietary` (§3.7) | Owner decision | Was **yes**; resolved 2026-10-06 (MIT, D-027) |
 | Real tailnet IPs of three live nodes in code, tests, docs and examples (§3.3) | Tree-only | No, recommended |
 | Real tailnet name in tests and one docstring (§3.3) | Tree-only | No, recommended |
-| Home paths, including one that spells the owner's full name, in docs, examples and `.claude/plans/` (§3.3) | Tree-only | No |
+| Home paths, including one that spells the owner's full name, in docs, examples and `docs/plans/` (§3.3) | Tree-only | No |
 | Hostnames `coles-macbook-pro` / `coles-macbook-air` in tests and an example (§3.3) | Tree-only | No |
 | `.env` not in `.gitignore` (§3.2) | Tree-only | No |
 | University email as author of 57 of 58 commits (§3.5) | Owner decision, already public | No |
@@ -200,17 +200,17 @@ voice characteristics.
   `docs/CHLOESPEECH_HANDOFF.md:193`, `docs/RUNBOOK.md`,
   `src/cole_voice_lab/sync.py:22` (`DEFAULT_REMOTE_ROOT`),
   `tests/test_sync.py:174`. A second macOS home, `/Users/co..er`, spells the
-  owner's full name: `.claude/plans/2026-09-07-desktop-install-icon.md:57`,
-  `.claude/plans/2026-09-11-native-recording-ux.md:365,1606`. No `/home/cole`.
+  owner's full name: `docs/plans/2026-09-07-desktop-install-icon.md:57`,
+  `docs/plans/2026-09-11-native-recording-ux.md:365,1606`. No `/home/cole`.
 - **Hostnames.** `coles-macbook-pro` as a test `capture_host` in
   `tests/test_capture.py`, `test_sync.py:72`, `test_references.py:114`,
   `test_intake.py:85`, `test_datasets.py:128`; `coles-macbook-air` in
   `deploy/ssh/authorized_keys.example:3`. `cole-ubuntu-pc` / `ubuntu-pc` in
-  `.claude/plans/2026-09-17-library-vault-on-ubuntu-pc.md`, `CURRENT.md`,
+  `docs/plans/2026-09-17-library-vault-on-ubuntu-pc.md`, `CURRENT.md`,
   `DECISIONS.md`, `deploy/vault/README.md`, `tests/test_storage_contracts.py`.
 - **SSH and GPG keys.** None. `deploy/ssh/authorized_keys.example:3` and
   `docs/CAPTURE_AND_SYNC.md:247` use `<DEDICATED_PUBLIC_KEY>` / `...`.
-- **`.claude/plans/`** (18 tracked plans). These are agent implementation
+- **`docs/plans/`** (18 tracked plans). These are agent implementation
   plans: steps, verification notes and design decisions. Apart from the three
   `/Users/co..er` lines they hold no personal data, IP or tailnet name; they
   name the operator's verification directories under Application Support.
@@ -304,8 +304,8 @@ COPYING notice (`tests/fixtures/standard_sets/arctic-COPYING.txt`,
    `tests/vault_library_fixtures.py:52`; optionally the `co..st.ts.net` variant in
    `tests/test_storage_http_client.py:71,463,464,506-512`.
 5. **Full-name home path**: replace `/Users/co..er` with `~` in
-   `.claude/plans/2026-09-07-desktop-install-icon.md:57` and
-   `.claude/plans/2026-09-11-native-recording-ux.md:365,1606`.
+   `docs/plans/2026-09-07-desktop-install-icon.md:57` and
+   `docs/plans/2026-09-11-native-recording-ux.md:365,1606`.
 6. **Optional, cosmetic**: `/Users/cole` to `~` or `$HOME` in the docs and
    examples of §3.3 (`src/cole_voice_lab/sync.py:22` is a runtime default;
    leave it or make it configurable); `coles-macbook-pro` to `capture-host-01`

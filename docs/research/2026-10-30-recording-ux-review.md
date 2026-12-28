@@ -83,7 +83,7 @@ Effort is rough: S is about a day, M a few days, L a week or more. It assumes th
 - The microphone chip only says whether a UMIK-1 is present (`StudioScreen.qml:325-340`).
 - At review the studio runs no local QC. *Needs review* means "its kept takes all failed the PC's QC" (`apps/desktop/docs/PROMPT-STUDIO.md:137-138`; `studio/library.py:23,98-100`).
 
-Meanwhile low level is the corpus's documented chronic problem. "Raw UMIK-1 takes sit near −50 dBFS RMS". F5-TTS's −42 dBFS silence trim "discards nearly the whole clip" without the linear gain applied to training copies (`docs/FINETUNE.md:96-103`). The Swift recorder's QC flagged one take for sitting 0.196 dB under its −35 dBFS low-peak cutoff (`.claude/plans/2026-09-11-native-recording-ux.md:617-619`). That shows how a fixed absolute threshold misfires on this microphone.
+Meanwhile low level is the corpus's documented chronic problem. "Raw UMIK-1 takes sit near −50 dBFS RMS". F5-TTS's −42 dBFS silence trim "discards nearly the whole clip" without the linear gain applied to training copies (`docs/FINETUNE.md:96-103`). The Swift recorder's QC flagged one take for sitting 0.196 dB under its −35 dBFS low-peak cutoff (`docs/plans/2026-09-11-native-recording-ux.md:617-619`). That shows how a fixed absolute threshold misfires on this microphone.
 
 **Practice.**
 
@@ -158,7 +158,7 @@ Cleaning up an abandoned attempt in Qt takes about four clicks plus a typed reas
 
 ### 3. Cue the speaker and protect the edges by default; offer rhythm only on request
 
-**Problem.** The take loop has no count-in, pre-roll or tail hold; a grep for count-in, countdown and pre-roll finds nothing in either app. The microphone opens on R, and a fresh worker reaches first frames at about 244 ms p95 (`DECISIONS.md:1178-1179`). The UI does say "Starting the microphone" until frames arrive (`studio.py:73-79,834-835`). Even so, speaking on the keypress risks a cut first syllable, and stopping early risks a cut tail. Neither problem is documented in the new apps, so this is an inference. The other source of friction is the deliberately manual rhythm. The owner's 2026-09-07 plan says **"Never auto-record after Keep or Retry"** (`.claude/plans/2026-09-07-desktop-recording-experience.md:25`; also `docs/RECORDING_EDITOR_UX.md:89-90`, `docs/NATIVE_RECORDING_UX.md:16-17`).
+**Problem.** The take loop has no count-in, pre-roll or tail hold; a grep for count-in, countdown and pre-roll finds nothing in either app. The microphone opens on R, and a fresh worker reaches first frames at about 244 ms p95 (`DECISIONS.md:1178-1179`). The UI does say "Starting the microphone" until frames arrive (`studio.py:73-79,834-835`). Even so, speaking on the keypress risks a cut first syllable, and stopping early risks a cut tail. Neither problem is documented in the new apps, so this is an inference. The other source of friction is the deliberately manual rhythm. The owner's 2026-09-07 plan says **"Never auto-record after Keep or Retry"** (`docs/plans/2026-09-07-desktop-recording-experience.md:25`; also `docs/RECORDING_EDITOR_UX.md:89-90`, `docs/NATIVE_RECORDING_UX.md:16-17`).
 
 **Practice.**
 
@@ -353,7 +353,7 @@ Two top-level documents now describe a world that no longer exists:
 - `CURRENT.md:27-32` says the native Swift UX is "planned, not implemented; the existing desktop remains the current application".
 - `docs/NATIVE_RECORDING_UX.md:3-5` says "proposed… The application still uses Qt".
 
-Both predate the Swift recorder's build-out and the October Qt studio. Under D-051 they are now doubly wrong: the Swift recorder exists, and it is the one being retired. The Swift plan's open Step 17, "cutover and Qt removal" (`.claude/plans/2026-09-11-native-recording-ux.md:312,629`), runs in the opposite direction to D-051 and should be marked superseded.
+Both predate the Swift recorder's build-out and the October Qt studio. Under D-051 they are now doubly wrong: the Swift recorder exists, and it is the one being retired. The Swift plan's open Step 17, "cutover and Qt removal" (`docs/plans/2026-09-11-native-recording-ux.md:312,629`), runs in the opposite direction to D-051 and should be marked superseded.
 
 No document records three things:
 

@@ -9,7 +9,7 @@ document is what the studio is matched against. It gets no new features; new
 recording work goes to the studio (D-058). The cutover this document planned (the
 plan's step 17: Qt removed) is superseded and runs the other way.
 
-**Execution plan:** [Native recording UX](../.claude/plans/2026-09-11-native-recording-ux.md).
+**Execution plan:** [Native recording UX](../docs/plans/2026-09-11-native-recording-ux.md).
 That checklist owns implementation progress. This document owns the intended
 behavior, architectural decisions, compatibility requirements, and release gates.
 

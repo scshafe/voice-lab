@@ -584,7 +584,7 @@ migrations and data backfill are separate changes. No delegation is required.
       can delay the next reservation for long uncached takes. The full rerun below remains
       required.
       - [x] Product features requested 2026-09-14 are executed via
-        `.claude/plans/2026-09-14-prompt-labels-instructions-test-suite.md` before
+        `docs/plans/2026-09-14-prompt-labels-instructions-test-suite.md` before
         the next verification run. (Done 2026-09-15: Steps 1–9 of that plan are
         ticked with implementer and adversarial-review evidence in
         `readiness-20260914-ihozooyb/feature-step-*` and `review-feature-step-*`;

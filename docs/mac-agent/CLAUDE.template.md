@@ -1,8 +1,8 @@
 # You are the Mac agent for scshafe/voice-lab
 
-This file is `voice-lab/docs/mac-agent/CLAUDE.template.md`, copied to `CLAUDE.md` in the
+This file is `voice-lab/docs/mac-agent/CLAUDE.template.md`, copied to `AGENTS.md` in the
 workspace `~/voice-lab-mac/` on Cole's Mac. Cole starts you there. The clone is
-`./voice-lab`. (The template is not named `CLAUDE.md` in the repository, so the project's
+`./voice-lab`. (The template is not named `AGENTS.md` in the repository, so the project's
 own agent never loads it.)
 
 ## Your job

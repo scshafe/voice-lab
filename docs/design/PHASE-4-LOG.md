@@ -239,9 +239,9 @@ Deviations and open items:
 - **The gap.** Since the move to scshafe-dev, nothing has built or tested the macOS apps.
   The project's agent is on the PC, `scripts/verify` skips the Swift suites off macOS, and
   the agent cannot reach the Mac.
-- **The Mac agent.** Cole keeps a workspace on the Mac with a clone and a `CLAUDE.md` copied
+- **The Mac agent.** Cole keeps a workspace on the Mac with a clone and a `AGENTS.md` copied
   from `docs/mac-agent/CLAUDE.template.md`, and starts an agent there. The template is not
-  named `CLAUDE.md` in the repository, so this agent never loads it.
+  named `AGENTS.md` in the repository, so this agent never loads it.
 - **`scripts/mac-refresh`**, its one command:
   - fetches a commit (`main` or a pull request's head) and checks it out, detached;
   - sets up the `.venv`, including the pinned build tools;
@@ -568,7 +568,7 @@ or the owner's judgement.
     agent's: follow [docs/mac-agent/README.md](../mac-agent/README.md).
     1. Install the tools.
     2. Clone the repository into `~/voice-lab-mac`, and copy `CLAUDE.template.md` there as
-       `CLAUDE.md`.
+       `AGENTS.md`.
     3. Put the Swift app's build settings at `~/.config/voice-lab/native-app-settings.json`.
     4. Run `scripts/mac-signing-identity --execute` once; macOS asks for your login password.
     5. Then: `cd ~/voice-lab-mac && claude "refresh the apps from main and install them"`.
